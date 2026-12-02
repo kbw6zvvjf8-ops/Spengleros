@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f5b66">
+<meta name="theme-color" content="#26272d">
 <title>SpenglerOS</title>
 
 <style>
@@ -528,10 +528,25 @@ nav button.active{
 #stockBookingCard,#stockArticleCard{scroll-margin-top:125px}
 #stock input,#stock select{font-size:16px}
 #stockHistory .item{overflow-wrap:anywhere}
+#teamPersonCard,#teamEntryCard{scroll-margin-top:125px}
+.team-week-row{border-left:3px solid var(--primary)}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 
 <body>
+<svg aria-hidden="true" width="0" height="0" class="icon-library" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="icon-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9h-6v-6H9v6H3z"/></symbol>
+  <symbol id="icon-person" viewBox="0 0 24 24"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/></symbol>
+  <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11Z"/></symbol>
+  <symbol id="icon-note" viewBox="0 0 24 24"><path d="M13 21H5V3h14v8M8 7h8M8 11h5m2 8 5-5 2 2-5 5h-2Z"/></symbol>
+  <symbol id="icon-measure" viewBox="0 0 24 24"><path d="M4 20V4l16 16ZM8 16v-5l5 5Zm1 4v-2m4 2v-2"/></symbol>
+  <symbol id="icon-bill" viewBox="0 0 24 24"><path d="M5 3l2 2 2-2 2 2 2-2 2 2 2-2 2 2v16l-2-2-2 2-2-2-2 2-2-2-2 2-2-2Zm3 6h8m-8 4h8m-8 4h4"/></symbol>
+  <symbol id="icon-box" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5Zm0 0 9 5 9-5m-9 5v8M7.5 5.5l9 5"/></symbol>
+  <symbol id="icon-clock" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 6v6l4 2"/></symbol>
+  <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Zm12 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M7 3h10v3h3v15H4V6h3Zm1 11 2.5 2.5L16 11"/></symbol>
+</svg>
 <div class="app">
 
 <header>
@@ -542,7 +557,7 @@ nav button.active{
       <small>DIGITALES HANDWERKERBÜRO</small>
       <h1 id="headerTitle">SpenglerOS</h1>
       <p id="headerSub">
-        Einmal dokumentieren – alles automatisch erledigen
+        Baustellen, Material und Zeiten im Blick
       </p>
     </div>
   </div>
@@ -582,43 +597,49 @@ nav button.active{
 
       <div class="menu-card"
         onclick="rootNav('customers',1,'Kunden','Kundenverwaltung')">
-        <span>👤</span>
+        <span aria-hidden="true"><svg><use href="#icon-person"></use></svg></span>
         <strong>Kunden</strong>
         <small>Anlegen und verwalten</small>
       </div>
 
       <div class="menu-card"
         onclick="rootNav('orders',2,'Aufträge','Baustellen & Projekte')">
-        <span>📁</span>
+        <span aria-hidden="true"><svg><use href="#icon-folder"></use></svg></span>
         <strong>Aufträge</strong>
         <small>Komplette Baustellenmappe</small>
       </div>
 
       <div class="menu-card"
         onclick="rootNav('report',3,'Rapport','Dokumentation & Rechnung')">
-        <span>📝</span>
+        <span aria-hidden="true"><svg><use href="#icon-note"></use></svg></span>
         <strong>Rapport</strong>
         <small>Arbeit und Material erfassen</small>
       </div>
 
       <div class="menu-card"
         onclick="rootNav('tools',4,'Werkzeuge','Rechner & Fachwissen')">
-        <span>📐</span>
+        <span aria-hidden="true"><svg><use href="#icon-measure"></use></svg></span>
         <strong>Werkzeuge</strong>
         <small>Rechner und Fachregeln</small>
       </div>
 
       <button type="button" class="menu-card"
         onclick="openScreen('invoices','Rechnungen','Mein Betrieb & Datensicherung')">
-        <span>🧾</span>
+        <span aria-hidden="true"><svg><use href="#icon-bill"></use></svg></span>
         <strong>Rechnungen</strong>
         <small>Mein Betrieb &amp; Datensicherung</small>
       </button>
 
       <button type="button" class="menu-card" onclick="openWarehouse()">
-        <span>📦</span>
+        <span aria-hidden="true"><svg><use href="#icon-box"></use></svg></span>
         <strong>Lager</strong>
         <small id="homeStockSummary">Bestand und Bewegungen</small>
+      </button>
+
+      <button type="button" class="menu-card" onclick="openTeamScreen()">
+        <span aria-hidden="true"><svg><use href="#icon-clock"></use></svg></span>
+        <strong>Team &amp; Zeiten</strong>
+        <small id="homeTeamSummary">Mitarbeiter und Baustellenstunden</small>
       </button>
 
     </div>
@@ -1094,6 +1115,62 @@ nav button.active{
 
 </section>
 
+<section id="team" class="screen">
+
+  <div class="card">
+    <h3>Wochenübersicht</h3>
+    <div class="row">
+      <div><label for="teamWeek">Woche wählen</label><input id="teamWeek" type="date"></div>
+      <div><label for="teamFilter">Person filtern</label><select id="teamFilter"></select></div>
+    </div>
+    <p id="teamWeekLabel" class="note" role="status"></p>
+    <div id="teamSummary"></div>
+    <div id="teamEntries"></div>
+  </div>
+
+  <div class="card" id="teamEntryCard">
+    <h3 id="teamEntryTitle">Arbeitszeit erfassen</h3>
+    <form id="teamEntryForm">
+      <label for="teamPerson">Mitarbeiter</label>
+      <select id="teamPerson" required></select>
+      <label for="teamOrder">Baustelle</label>
+      <select id="teamOrder" required></select>
+      <label for="teamDate">Arbeitstag</label>
+      <input id="teamDate" type="date" required min="2000-01-01" max="2099-12-31">
+      <div class="row">
+        <div><label for="teamHours">Stunden netto</label><input id="teamHours" type="number" min="0" max="24" step="1" inputmode="numeric"></div>
+        <div><label for="teamMinutes">Zusätzliche Minuten</label><input id="teamMinutes" type="number" min="0" max="59" step="1" inputmode="numeric"></div>
+      </div>
+      <label for="teamNote">Notiz (optional)</label>
+      <input id="teamNote" maxlength="180" placeholder="z. B. Rinne montiert">
+      <div class="btnrow">
+        <button id="teamSaveEntry" type="submit" class="btn">Zeit speichern</button>
+        <button id="teamCancelEntry" type="button" class="btn ghost" hidden>Bearbeitung abbrechen</button>
+      </div>
+    </form>
+    <p class="note">Pausen vorab abziehen. Zeiten werden nicht automatisch in Rapporte oder Rechnungen übernommen.</p>
+  </div>
+
+  <div class="card" id="teamPersonCard">
+    <h3 id="teamPersonTitle">Mitarbeiter anlegen</h3>
+    <form id="teamPersonForm">
+      <label for="teamName">Name</label>
+      <input id="teamName" maxlength="80" required>
+      <div class="row">
+        <div><label for="teamRole">Rolle</label><select id="teamRole"></select></div>
+        <div><label for="teamTarget">Wochen-Soll in Stunden (optional)</label><input id="teamTarget" inputmode="decimal" placeholder="z. B. 38,5"></div>
+      </div>
+      <div class="btnrow">
+        <button id="teamSavePerson" type="submit" class="btn">Mitarbeiter speichern</button>
+        <button id="teamCancelPerson" type="button" class="btn ghost" hidden>Bearbeitung abbrechen</button>
+      </div>
+    </form>
+    <p class="note">Der Soll-Vergleich ist eine Übersicht, kein Lohn- oder Überstundenkonto.</p>
+    <div id="teamPeople"></div>
+  </div>
+
+</section>
+
 <section id="invoices" class="screen">
 
   <div class="tabs">
@@ -1386,10 +1463,10 @@ nav button.active{
       'home',
       0,
       'SpenglerOS',
-      'Einmal dokumentieren – alles automatisch erledigen'
+      'Baustellen, Material und Zeiten im Blick'
     )">
 
-    <span>⌂</span>
+    <span aria-hidden="true"><svg><use href="#icon-home"></use></svg></span>
     Start
   </button>
 
@@ -1401,7 +1478,7 @@ nav button.active{
       'Kundenverwaltung'
     )">
 
-    <span>👤</span>
+    <span aria-hidden="true"><svg><use href="#icon-person"></use></svg></span>
     Kunden
   </button>
 
@@ -1413,7 +1490,7 @@ nav button.active{
       'Baustellen & Projekte'
     )">
 
-    <span>📁</span>
+    <span aria-hidden="true"><svg><use href="#icon-folder"></use></svg></span>
     Aufträge
   </button>
 
@@ -1425,7 +1502,7 @@ nav button.active{
       'Dokumentation & Rechnung'
     )">
 
-    <span>📝</span>
+    <span aria-hidden="true"><svg><use href="#icon-note"></use></svg></span>
     Rapport
   </button>
 
@@ -1437,7 +1514,7 @@ nav button.active{
       'Rechner & Fachwissen'
     )">
 
-    <span>📐</span>
+    <span aria-hidden="true"><svg><use href="#icon-measure"></use></svg></span>
     Werkzeuge
   </button>
 
@@ -1448,6 +1525,8 @@ nav button.active{
 <script src="aufmass.js"></script>
 <script src="lager.js"></script>
 <script src="lager-ui.js"></script>
+<script src="zeit.js"></script>
+<script src="zeit-ui.js"></script>
 <script>
 const defaultData = {
   customers: [],
@@ -1456,6 +1535,7 @@ const defaultData = {
   invoices: [],
   materialCatalog: [],
   stock: Lager.empty(),
+  staff: Zeit.empty(),
 
   settings: {
     companyName: "Mein Spenglerbetrieb",
@@ -1549,7 +1629,9 @@ function validateBackup(value){
   }
   const stock = value.stock === undefined ? Lager.empty() : value.stock;
   if(!Lager.valid(stock)) throw new Error("Ungültige Lagerdaten");
-  return {...value,settings,materialCatalog:catalog,stock};
+  const staff = value.staff === undefined ? Zeit.empty() : value.staff;
+  if(!Zeit.valid(staff)) throw new Error("Ungültige Mitarbeiter- oder Zeitdaten");
+  return {...value,settings,materialCatalog:catalog,stock,staff};
 }
 
 try{
@@ -1673,6 +1755,7 @@ function rootNav(id,index,title,subtitle){
 
   setHeader(title,subtitle,false);
   renderEverything();
+  scrollTo(0,0);
 }
 
 function openScreen(id,title,subtitle){
@@ -1706,7 +1789,7 @@ function goBack(){
       "home",
       0,
       "SpenglerOS",
-      "Einmal dokumentieren – alles automatisch erledigen"
+      "Baustellen, Material und Zeiten im Blick"
     );
 
     return;
@@ -1899,6 +1982,10 @@ function deleteOrder(id){
   }
   if(data.stock.movements.some(movement => movement.orderId === id)){
     alert("Aufträge mit Lagerbuchungen können nicht gelöscht werden. Die Zuordnung bleibt im Verlauf erhalten.");
+    return;
+  }
+  if(orderTimeEntries(id).length){
+    alert("Aufträge mit erfassten Arbeitszeiten können nicht gelöscht werden.");
     return;
   }
   if(!confirm("Diesen Auftrag mitsamt Aufmaß, Fotos und Checkliste endgültig löschen?")){
@@ -2140,7 +2227,7 @@ function renderOrderDetail(){
       <div class="menu-card"
         onclick="openOrderSection('order-measure','Aufmaß')">
 
-        <span>📐</span>
+        <span aria-hidden="true"><svg><use href="#icon-measure"></use></svg></span>
         <strong>Aufmaß</strong>
 
         <small>
@@ -2156,7 +2243,7 @@ function renderOrderDetail(){
       <div class="menu-card"
         onclick="openOrderSection('order-photos','Fotos')">
 
-        <span>📷</span>
+        <span aria-hidden="true"><svg><use href="#icon-camera"></use></svg></span>
         <strong>Fotos</strong>
 
         <small>
@@ -2168,7 +2255,7 @@ function renderOrderDetail(){
       <div class="menu-card"
         onclick="openOrderSection('order-checklist','Checkliste')">
 
-        <span>✅</span>
+        <span aria-hidden="true"><svg><use href="#icon-check"></use></svg></span>
         <strong>Checkliste</strong>
         <small>Montage prüfen</small>
 
@@ -2177,7 +2264,7 @@ function renderOrderDetail(){
       <div class="menu-card"
         onclick="prepareReport(${order.id})">
 
-        <span>📝</span>
+        <span aria-hidden="true"><svg><use href="#icon-note"></use></svg></span>
         <strong>Rapport</strong>
 
         <small>
@@ -2187,14 +2274,21 @@ function renderOrderDetail(){
       </div>
 
       <button type="button" class="menu-card" onclick="openStockForOrder(${order.id})">
-        <span>📦</span>
+        <span aria-hidden="true"><svg><use href="#icon-box"></use></svg></span>
         <strong>Material buchen</strong>
         <small>${orderStockSummary(order.id)}</small>
+      </button>
+
+      <button type="button" class="menu-card" onclick="openTeamForOrder(${order.id})">
+        <span aria-hidden="true"><svg><use href="#icon-clock"></use></svg></span>
+        <strong>Zeit erfassen</strong>
+        <small>${orderTimeSummary(order.id)}</small>
       </button>
 
     </div>
 
     ${orderStockHistory(order.id)}
+    ${orderTimeHistory(order.id)}
 
     <h2 class="section-title">
       Rapporte
@@ -3475,13 +3569,14 @@ function importData(event){
       alert("Ungültige SpenglerOS-Sicherung. Die bisherigen Daten bleiben unverändert.");
       return;
     }
-    const entries = `${candidate.customers.length} Kunden, ${candidate.orders.length} Aufträge, ${candidate.reports.length} Rapporte, ${candidate.invoices.length} Rechnungen und ${candidate.stock.items.length} Lagerartikel`;
+    const entries = `${candidate.customers.length} Kunden, ${candidate.orders.length} Aufträge, ${candidate.reports.length} Rapporte, ${candidate.invoices.length} Rechnungen, ${candidate.stock.items.length} Lagerartikel und ${candidate.staff.entries.length} Zeiteinträge`;
     if(!confirm(`Sicherung mit ${entries} einspielen? Der aktuelle Datenbestand wird ersetzt. Ungespeicherte Eingaben gehen verloren.`)) return;
     if(!saveData(candidate,true)) return;
     currentOrderId = currentCustomerId = currentInvoiceId = null;
     fillReportForm();
     resetStockInputs();
-    rootNav("home",0,"SpenglerOS","Einmal dokumentieren – alles automatisch erledigen");
+    resetTeamInputs();
+    rootNav("home",0,"SpenglerOS","Baustellen, Material und Zeiten im Blick");
     alert("Daten importiert.");
   };
   reader.readAsText(file);
@@ -3615,6 +3710,10 @@ function renderEverything(){
   renderReportControls();
   renderMaterialCatalog();
   renderStock();
+  renderTeam();
+  homeTeamSummary.textContent = data.staff.employees.length
+    ? `${data.staff.employees.length} im Team · ${data.staff.entries.length} Zeiteinträge`
+    : "Mitarbeiter und Baustellenstunden";
   homeStockSummary.textContent = data.stock.items.length
     ? `${data.stock.items.length} Artikel · ${stockReorderCount()} nachbestellen`
     : "Bestand und Bewegungen";
@@ -3673,6 +3772,7 @@ document.querySelector("#report").addEventListener("input",event => {
 });
 fillReportForm();
 initStock();
+initTeam();
 if(storageLocked){
   alert("Die gespeicherten Daten konnten nicht geladen werden. Es wurde nichts überschrieben. In der Datensicherung kannst du die Originaldaten exportieren oder eine gültige Sicherung einspielen.");
 }

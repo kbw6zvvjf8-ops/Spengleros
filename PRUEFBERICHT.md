@@ -30,7 +30,7 @@ Chromium mit Mobil- und Desktop-Ansicht: Start und Navigation, Kunden, zwei Auft
 - **Datensicherung:** Bestätigung zeigt den Inhalt der Sicherung. Ein veralteter Tab kann neuere Daten nicht über den normalen Speichervorgang überschreiben. Es gibt weiterhin keine Cloud-Synchronisierung.
 - **Rechner:** Unsinnige Eingaben werden abgefangen, Zahlen deutsch formatiert; Entwässerungsverteilung und Stehfalz-Näherung nicht als Ausführungsbemessung ausgeben.
 
-Browserregression auf Mobil- und Desktop-Ansicht mit Testdaten. Kein Test auf einem echten iPhone. Nicht Bestandteil dieses Entwurfs: Anmeldung, Mehrgerätebetrieb, Personalverwaltung, Belegerkennung oder produktive Buchhaltung.
+Browserregression auf Mobil- und Desktop-Ansicht mit Testdaten. Kein Test auf einem echten iPhone. Nicht Bestandteil dieses Entwurfs: Anmeldung, Mehrgerätebetrieb, vollständige Personalverwaltung, Belegerkennung oder produktive Buchhaltung.
 
 ## Lagerverwaltung
 
@@ -38,3 +38,10 @@ Browserregression auf Mobil- und Desktop-Ansicht mit Testdaten. Kein Test auf ei
 - Artikel lassen sich suchen und nach Nachbestellbedarf filtern. Buchungen können einer Baustelle zugeordnet werden und stehen im Verlauf sowie im jeweiligen Auftrag. Fehler korrigiert man mit einer Gegenbuchung; historische Einträge bleiben stehen.
 - Exporte enthalten Artikel und Bewegungen, alte Backups öffnen mit leerem Lager, fehlerhafte Bewegungsfolgen werden beim Import abgewiesen.
 - Bestand ist weiterhin browserlokal. Keine automatische Abbuchung bei Rapport oder Rechnung und keine Bestellungen beim Lieferanten.
+
+## Anthrazit-Design und Baustellenzeiten
+
+- Anthrazitfarbene Flächen, orangefarbene Akzente und einheitliche Linien-Icons. Kompakter Schnellzugriff auf dem Handy, sichtbare Tastatur-Fokusmarkierung und helle Rechnungsdruckansicht.
+- Mitarbeiter mit Rolle und optionaler Wochen-Sollzeit. Zeiten minutengenau pro Tag und Baustelle buchen, korrigieren und in der Wochenübersicht filtern. Die letzte Arbeitszeit steht auch in der Baustellenmappe.
+- Getestet in Chromium auf Mobil- und Desktop-Ansicht: 7 Std. 45 Min. erfassen, auf 7 Std. 30 Min. korrigieren, Überbuchung eines Tages abweisen, Daten nach Neuladen behalten. Alte Sicherungen öffnen ohne Zeiteinträge; neue nehmen die Zeitdaten mit.
+- Keine Cloud-Synchronisierung, kein Lohnkonto und keine automatische Übernahme in die Rechnung.

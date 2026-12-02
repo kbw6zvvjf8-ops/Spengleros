@@ -17,6 +17,8 @@ Danach `http://localhost:8765/` im Browser öffnen. Lokale Tests nicht mit echte
 - **Rapporte** können als Entwurf gespeichert, später geöffnet und getrennt abgerechnet werden. Eine Rechnung wird erst nach Bestätigung von Baustelle und Bruttobetrag angelegt. Materialvorlagen übernehmen Bezeichnung, Einheit und Einkaufspreis; sie sind keine Lagerverwaltung. Belege werden nicht automatisch ausgelesen.
 - **Start → Lager:** Artikel mit Einheit, optionaler Artikelnummer und Mindestbestand erfassen. Der Anfangsbestand ist die erste Buchung; spätere Ein- und Ausgänge bleiben im Verlauf erhalten. Mengen sind bis auf drei Dezimalstellen buchbar. Ein Ausgang über dem Bestand ist gesperrt.
 - **Auftrag → Material buchen:** Die Baustelle ist vorausgewählt, und die letzten Lagerbuchungen stehen im Auftrag. Zuordnung ist im Lager optional. Bei oder unter dem Mindestbestand erscheint Nachbestellbedarf; bei null steht „Ausverkauft“. Bestellungen, Rapporte und Rechnungen ändern Bestände nicht automatisch.
+- **Start → Team & Zeiten:** Mitarbeiter mit Rolle und auf Wunsch Wochen-Soll anlegen. Nettozeiten nach Baustelle und Tag erfassen, korrigieren und in der Montag-bis-Sonntag-Übersicht filtern. Der Soll-Vergleich ist keine Lohnabrechnung und kein Überstundenkonto.
+- Die Oberfläche verwendet Anthrazit und Orange; Rechnungen bleiben in der Druckansicht hell.
 - Aufträge lassen sich nach Kunde, Adresse und Status filtern. Baustellenfotos werden, soweit unterstützt, verkleinert und können einzeln entfernt werden. Originale bei Bedarf separat sichern.
 - Ein Tab mit veraltetem Datenstand wird beim Schreiben gewarnt, statt den neueren Stand zu überschreiben. Das ist kein Ersatz für Synchronisierung: am besten in nur einem Tab arbeiten.
 - Die Entwässerungsfunktion berechnet nur die Fläche je Ablauf, keine Dimension.
@@ -27,4 +29,4 @@ Danach `http://localhost:8765/` im Browser öffnen. Lokale Tests nicht mit echte
 
 In einem Node-Arbeitsverzeichnis Playwright installieren (`npm install --no-save playwright`, danach `npx playwright install chromium`). Die App wie oben starten und danach `node tests/smoke.cjs` im Projektordner ausführen. Für Desktop `DESKTOP=1 node tests/smoke.cjs`. Der Test verwendet ein frisches Browserprofil und erfundene Daten.
 
-Rechen- und Lagerlogik separat testen: `node --test tests/*.test.cjs`.
+Aufmaß-, Lager- und Zeitlogik separat testen: `node --test tests/*.test.cjs`.
