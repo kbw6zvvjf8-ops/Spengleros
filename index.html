@@ -159,6 +159,8 @@ main{
   cursor:pointer;
 }
 
+button.menu-card{font:inherit;text-align:left;width:100%;}
+
 .menu-card span{
   display:block;
   font-size:25px;
@@ -563,6 +565,13 @@ nav button.active{
         <small>Rechner und Fachregeln</small>
       </div>
 
+      <button type="button" class="menu-card"
+        onclick="openScreen('invoices','Rechnungen','Mein Betrieb & Datensicherung')">
+        <span>🧾</span>
+        <strong>Rechnungen</strong>
+        <small>Mein Betrieb &amp; Datensicherung</small>
+      </button>
+
     </div>
   </div>
 
@@ -852,16 +861,14 @@ nav button.active{
       <div>
         <label>Mitarbeiter</label>
         <input id="workers"
-          type="number"
-          value="2">
+          type="number" min="0">
       </div>
 
       <div>
         <label>Stunden je Mitarbeiter</label>
         <input id="hours"
           type="number"
-          step="0.25"
-          value="5">
+          step="0.25" min="0">
       </div>
 
     </div>
@@ -869,19 +876,17 @@ nav button.active{
     <div class="row">
 
       <div>
-        <label>Stundenlohn netto</label>
+        <label>Stundensatz netto</label>
         <input id="hourlyRate"
           type="number"
-          step="0.01"
-          value="58">
+          step="0.01" min="0">
       </div>
 
       <div>
         <label>Fahrtkosten netto</label>
         <input id="travelCost"
           type="number"
-          step="0.01"
-          value="35">
+          step="0.01" min="0">
       </div>
 
     </div>
@@ -1321,10 +1326,95 @@ const defaultData = {
   }
 };
 
-let data =
-  JSON.parse(localStorage.getItem("spenglerosData") || "null") ||
-  defaultData;
+const STORAGE_KEY = "spenglerosData";
+const freshData = () => JSON.parse(JSON.stringify(defaultData));
+const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const validId = value => Number.isSafeInteger(value) && value > 0;
+const validDays = value => Number.isSafeInteger(value) && value >= 0 && value <= 3650;
+const validPhoto = value => typeof value === "string" &&
+  /^data:image\/(?:jpeg|png|webp|gif|avif|bmp|heic|heif);base64,[a-z0-9+/=]+$/i.test(value);
+let storedData = null;
+let storageLocked = false;
+let data = freshData();
 
+function validateBackup(value){
+  if(!record(value) || !record(value.settings)) throw new Error("Unbekanntes Backupformat");
+  for(const key of ["customers","orders","reports","invoices"]){
+    const rows = value[key];
+    if(!Array.isArray(rows) || rows.some(row => !record(row) || !validId(row.id)) ||
+       new Set(rows.map(row => row.id)).size !== rows.length){
+      throw new Error("Ungültige Datensätze");
+    }
+  }
+  const strings = (row, keys) => keys.every(key => row[key] == null || typeof row[key] === "string");
+  const materialsValid = rows => Array.isArray(rows) && rows.every(item =>
+    record(item) && strings(item,["name","unit"]) &&
+    Number.isFinite(item.quantity) && Number.isFinite(item.purchasePrice) &&
+    (item.lineTotal == null || Number.isFinite(item.lineTotal))
+  );
+  for(const row of value.customers){
+    if(typeof row.name !== "string" || !strings(row,["address","phone","email"])){
+      throw new Error("Ungültiger Kunde");
+    }
+  }
+  for(const row of value.orders){
+    if(!validId(row.customerId) || typeof row.title !== "string" ||
+       !strings(row,["address","description","status","priority","notes","created"]) ||
+       (row.photos != null && (!Array.isArray(row.photos) || !row.photos.every(validPhoto))) ||
+       (row.checklist != null && !record(row.checklist)) ||
+       (row.measurement != null && (!record(row.measurement) ||
+         !["length","width","deduct","area"].every(key => Number.isFinite(row.measurement[key])) ||
+         !strings(row.measurement,["notes"])))){
+      throw new Error("Ungültiger Auftrag");
+    }
+  }
+  for(const row of value.reports){
+    if(!validId(row.orderId) || !materialsValid(row.materials) ||
+       !strings(row,["text","date"])){
+      throw new Error("Ungültiger Rapport");
+    }
+  }
+  const partyFields = ["companyName","companyAddress","taxNumber","vatId","bankInfo"];
+  for(const row of value.invoices){
+    if(!validId(row.orderId) || !validId(row.number) ||
+       !materialsValid(row.materials) || !strings(row,["date","status"]) ||
+       !["markup","labor","travel","net","vat","gross"].every(key => Number.isFinite(row[key])) ||
+       (row.details != null && (!record(row.details) ||
+         !strings(row.details,[...partyFields,"orderTitle","customerName","customerAddress"]) ||
+         !validDays(row.details.paymentDays)))){
+      throw new Error("Ungültige Rechnung");
+    }
+  }
+  const highest = value.invoices.reduce((max,row) => Math.max(max,row.number),0);
+  if(highest >= Number.MAX_SAFE_INTEGER || !strings(value.settings,partyFields)) throw new Error("Ungültige Firmendaten");
+  const settings = {...defaultData.settings,...value.settings};
+  settings.paymentDays = validDays(settings.paymentDays) ? settings.paymentDays : 14;
+  settings.nextInvoiceNumber = Math.max(
+    validId(settings.nextInvoiceNumber) ? settings.nextInvoiceNumber : 1001,
+    highest + 1
+  );
+  return {...value,settings};
+}
+
+try{
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw !== null){
+    data = validateBackup(JSON.parse(raw));
+    storedData = JSON.stringify(data);
+  }
+}catch{
+  storageLocked = true;
+}
+
+function readNumber(input, minimum, emptyValue = NaN){
+  if(input.validity.badInput) return NaN;
+  if(!input.value.trim()) return emptyValue;
+  const n = Number(input.value);
+  return Number.isFinite(n) && n >= minimum ? n : NaN;
+}
+
+const cents = value => Math.round((value + Number.EPSILON) * 100);
+const saleCents = (row, percent) => cents(row.quantity * row.purchasePrice * (1 + percent / 100));
 let markup = 25;
 let historyStack = [];
 let currentOrderId = null;
@@ -1358,13 +1448,21 @@ const rules = [
   }
 ];
 
-function saveData(){
-  localStorage.setItem(
-    "spenglerosData",
-    JSON.stringify(data)
-  );
-
+function saveData(candidate = data, recover = false){
+  try{
+    if(storageLocked && !recover) throw new Error("Speicher gesperrt");
+    const serialized = JSON.stringify(candidate);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    data = candidate;
+    storedData = serialized;
+    storageLocked = false;
+  }catch{
+    data = storedData === null ? freshData() : JSON.parse(storedData);
+    alert("Nicht gespeichert. Die bisherigen Daten wurden nicht überschrieben. Prüfe den Browserspeicher oder die Dateigröße.");
+    return false;
+  }
   renderEverything();
+  return true;
 }
 
 function euro(value){
@@ -1500,12 +1598,13 @@ function addCustomer(){
     email:customerEmail.value
   });
 
+  if(!saveData()) return;
+
   customerName.value = "";
   customerAddress.value = "";
   customerPhone.value = "";
   customerEmail.value = "";
 
-  saveData();
   alert("Kunde gespeichert.");
 }
 
@@ -1539,7 +1638,7 @@ function editCustomer(id){
     prompt("E-Mail",customer.email) ||
     customer.email;
 
-  saveData();
+  if(!saveData()) return;
   openCustomer(id);
 }
 
@@ -1553,7 +1652,7 @@ function deleteCustomer(id){
   data.customers =
     data.customers.filter(item => item.id !== id);
 
-  saveData();
+  if(!saveData()) return;
 
   rootNav(
     "customers",
@@ -1590,11 +1689,12 @@ function addOrder(){
     created:new Date().toISOString()
   });
 
+  if(!saveData()) return;
+
   orderTitle.value = "";
   orderAddress.value = "";
   orderDescription.value = "";
 
-  saveData();
   alert("Auftrag gespeichert.");
 }
 
@@ -1630,7 +1730,7 @@ function editOrder(id){
       order.priority
     ) || order.priority;
 
-  saveData();
+  if(!saveData()) return;
   openOrder(id);
 }
 
@@ -1644,7 +1744,7 @@ function deleteOrder(id){
   data.orders =
     data.orders.filter(item => item.id !== id);
 
-  saveData();
+  if(!saveData()) return;
 
   rootNav(
     "orders",
@@ -1871,11 +1971,7 @@ function renderOrderDetail(){
     <div class="menu">
 
       <div class="menu-card"
-        onclick="openScreen(
-          'order-measure',
-          'Aufmaß',
-          '${esc(order.title)}'
-        )">
+        onclick="openOrderSection('order-measure','Aufmaß')">
 
         <span>📐</span>
         <strong>Aufmaß</strong>
@@ -1891,11 +1987,7 @@ function renderOrderDetail(){
       </div>
 
       <div class="menu-card"
-        onclick="openScreen(
-          'order-photos',
-          'Fotos',
-          '${esc(order.title)}'
-        )">
+        onclick="openOrderSection('order-photos','Fotos')">
 
         <span>📷</span>
         <strong>Fotos</strong>
@@ -1907,11 +1999,7 @@ function renderOrderDetail(){
       </div>
 
       <div class="menu-card"
-        onclick="openScreen(
-          'order-checklist',
-          'Checkliste',
-          '${esc(order.title)}'
-        )">
+        onclick="openOrderSection('order-checklist','Checkliste')">
 
         <span>✅</span>
         <strong>Checkliste</strong>
@@ -1990,6 +2078,11 @@ function renderOrderDetail(){
   `;
 }
 
+function openOrderSection(screen,title){
+  const order = data.orders.find(item => item.id === currentOrderId);
+  if(order) openScreen(screen,title,order.title);
+}
+
 function prepareReport(orderId){
   rootNav(
     "report",
@@ -2011,14 +2104,15 @@ function saveMeasurement(){
     return;
   }
 
-  const length =
-    Number(measureLength.value) || 0;
-
-  const width =
-    Number(measureWidth.value) || 0;
-
-  const deduct =
-    Number(measureDeduct.value) || 0;
+  const length = readNumber(measureLength, Number.MIN_VALUE);
+  const width = readNumber(measureWidth, Number.MIN_VALUE);
+  const deduct = readNumber(measureDeduct, 0, 0);
+  const grossArea = length * width;
+  if(!Number.isFinite(grossArea) || grossArea <= 0 ||
+     !Number.isFinite(deduct) || deduct > grossArea + 1e-9){
+    alert("Bitte positive Maße eingeben. Abzüge dürfen nicht größer als die Gesamtfläche sein.");
+    return;
+  }
 
   order.measurement = {
     length:length,
@@ -2028,8 +2122,7 @@ function saveMeasurement(){
     notes:measureNotes.value
   };
 
-  saveData();
-  renderMeasurement();
+  if(!saveData()) return;
 
   alert("Aufmaß gespeichert.");
 }
@@ -2070,35 +2163,27 @@ function renderMeasurement(){
     : "Noch kein Aufmaß gespeichert.";
 }
 
-function addPhotos(event){
-  const order =
-    data.orders.find(
-      item => item.id === currentOrderId
-    );
-
-  if(!order){
-    return;
-  }
-
-  const files =
-    [...event.target.files].slice(0,6);
-
-  files.forEach(file => {
+async function addPhotos(event){
+  const input = event.target;
+  const orderId = currentOrderId;
+  const files = Array.from(input.files).slice(0,6);
+  input.value = "";
+  if(!files.length || !data.orders.some(order => order.id === orderId)) return;
+  const readPhoto = file => new Promise((resolve,reject) => {
     const reader = new FileReader();
-
-    reader.onload = result => {
-      order.photos = order.photos || [];
-
-      order.photos.push(
-        result.target.result
-      );
-
-      saveData();
-      renderPhotos();
-    };
-
+    reader.onerror = reject;
+    reader.onload = () => validPhoto(reader.result) ? resolve(reader.result) : reject();
     reader.readAsDataURL(file);
   });
+  const results = await Promise.allSettled(files.map(readPhoto));
+  const images = results.filter(result => result.status === "fulfilled").map(result => result.value);
+  const order = data.orders.find(item => item.id === orderId);
+  if(!order) return;
+  if(images.length){
+    order.photos = [...(order.photos || []),...images];
+    if(!saveData()) return;
+  }
+  if(images.length !== files.length) alert("Mindestens ein Foto konnte nicht geladen werden. Nutze zum Beispiel JPG oder PNG.");
 }
 
 function renderPhotos(){
@@ -2112,7 +2197,7 @@ function renderPhotos(){
   }
 
   photoGrid.innerHTML =
-    (order.photos || []).map((photo,index) => `
+    (order.photos || []).filter(validPhoto).map((photo,index) => `
       <div class="photo">
 
         <img src="${photo}"
@@ -2142,7 +2227,7 @@ function saveChecklist(){
       checkbox.checked;
   });
 
-  saveData();
+  if(!saveData()) return;
   alert("Checkliste gespeichert.");
 }
 
@@ -2246,7 +2331,7 @@ function getMaterials(){
     name:
       row.querySelector(
         ".material-name"
-      ).value || "Material",
+      ).value,
 
     quantity:
       Number(
@@ -2309,8 +2394,7 @@ function updateMaterialSummary(){
     );
 
   const saleTotal =
-    purchaseTotal *
-    (1 + markup / 100);
+    materials.reduce((sum,row) => sum + saleCents(row,markup),0) / 100;
 
   materialSummary.innerHTML = `
     Material-Einkauf:
@@ -2339,57 +2423,43 @@ function updateMaterialSummary(){
 }
 
 function createInvoice(){
-  if(!reportOrder.value){
-    alert(
-      "Bitte zuerst einen Auftrag anlegen."
-    );
-
+  const order = data.orders.find(item => String(item.id) === reportOrder.value);
+  const customer = order && data.customers.find(item => item.id === order.customerId);
+  if(!order || !customer){
+    alert("Bitte einen Auftrag mit zugehörigem Kunden wählen.");
     return;
   }
 
-  const materials =
-    getMaterials();
+  const workerCount = readNumber(workers,0,0);
+  const hoursEach = readNumber(hours,0,0);
+  const rate = readNumber(hourlyRate,0,0);
+  const travel = readNumber(travelCost,0,0);
+  const rows = getMaterials();
+  if(!Number.isSafeInteger(workerCount) || ![hoursEach,rate,travel].every(Number.isFinite) ||
+     (hoursEach > 0 && (workerCount === 0 || rate === 0)) ||
+     rows.some(item => item.quantity < 0 || item.purchasePrice < 0 ||
+       (item.quantity > 0 && (!item.name.trim() || item.purchasePrice === 0)) ||
+       (item.purchasePrice > 0 && item.quantity === 0))){
+    alert("Bitte Arbeitszeit und Materialpositionen vollständig und ohne negative Werte eingeben.");
+    return;
+  }
+  const materials = rows.filter(item => item.quantity > 0);
 
-  const workerCount =
-    Number(workers.value) || 0;
-
-  const hoursEach =
-    Number(hours.value) || 0;
-
-  const rate =
-    Number(hourlyRate.value) || 0;
-
-  const travel =
-    Number(travelCost.value) || 0;
-
-  const labor =
-    workerCount *
-    hoursEach *
-    rate;
-
-  const purchaseTotal =
-    materials.reduce(
-      (sum,item) =>
-        sum +
-        item.quantity *
-        item.purchasePrice,
-      0
-    );
-
-  const materialSale =
-    purchaseTotal *
-    (1 + markup / 100);
-
-  const net =
-    labor +
-    materialSale +
-    travel;
-
-  const vat =
-    net * 0.19;
-
-  const gross =
-    net + vat;
+  const laborCents = cents(workerCount * hoursEach * rate);
+  const purchaseCents = materials.reduce((sum,row) => sum + cents(row.quantity * row.purchasePrice),0);
+  const materialCents = materials.reduce((sum,row) => sum + saleCents(row,markup),0);
+  const travelCents = cents(travel);
+  const netCents = laborCents + materialCents + travelCents;
+  const vatCents = Math.round(netCents * 19 / 100);
+  if(netCents <= 0 || !Number.isSafeInteger(netCents + vatCents)){
+    alert("Bitte mindestens eine abrechenbare Position mit gültigem Betrag eingeben.");
+    return;
+  }
+  if(!validId(data.settings.nextInvoiceNumber) || data.settings.nextInvoiceNumber >= Number.MAX_SAFE_INTEGER ||
+     data.invoices.some(invoice => invoice.number === data.settings.nextInvoiceNumber)){
+    alert("Bitte eine gültige, noch nicht vergebene Rechnungsnummer in den Firmendaten einstellen.");
+    return;
+  }
 
   const report = {
     id:Date.now(),
@@ -2411,27 +2481,43 @@ function createInvoice(){
     number:data.settings.nextInvoiceNumber++,
     orderId:Number(reportOrder.value),
     reportId:report.id,
-    labor:labor,
-    materialPurchase:purchaseTotal,
-    materialSale:materialSale,
-    travel:travel,
-    materials:materials,
+    labor:laborCents / 100,
+    materialPurchase:purchaseCents / 100,
+    materialSale:materialCents / 100,
+    travel:travelCents / 100,
+    materials:materials.map(row => ({...row,lineTotal:saleCents(row,markup) / 100})),
     markup:markup,
-    net:net,
-    vat:vat,
-    gross:gross,
+    net:netCents / 100,
+    vat:vatCents / 100,
+    gross:(netCents + vatCents) / 100,
+    details:{
+      orderTitle:order.title,
+      customerName:customer.name,
+      customerAddress:customer.address,
+      companyName:data.settings.companyName,
+      companyAddress:data.settings.companyAddress,
+      taxNumber:data.settings.taxNumber,
+      vatId:data.settings.vatId,
+      bankInfo:data.settings.bankInfo,
+      paymentDays:data.settings.paymentDays
+    },
     date:new Date().toISOString(),
     status:"Offen"
   };
 
   data.invoices.push(invoice);
 
-  saveData();
+  if(!saveData()) return;
 
   alert(
     "Rapport gespeichert und Rechnung erstellt."
   );
 
+  reportOrder.value = "";
+  reportText.value = "";
+  [workers,hours,hourlyRate,travelCost,supplierInvoice].forEach(field => {field.value = "";});
+  materialRows.replaceChildren();
+  addMaterialRow("",0,"Stk.",0);
   openInvoice(invoice.id);
 }
 
@@ -2474,12 +2560,15 @@ function renderCustomers(){
         Noch keine Kunden gespeichert.
       </p>`;
 
+  const selectedCustomer = orderCustomer.value;
   orderCustomer.innerHTML =
+    '<option value="">Bitte Kunde wählen</option>' +
     data.customers.map(customer => `
       <option value="${customer.id}">
         ${esc(customer.name)}
       </option>
     `).join("");
+  orderCustomer.value = data.customers.some(item => String(item.id) === selectedCustomer) ? selectedCustomer : "";
 }
 
 function renderOrders(){
@@ -2546,12 +2635,16 @@ function renderOrders(){
       Noch keine Aufträge gespeichert.
     </p>`;
 
+  const selectedOrder = reportOrder.value;
   reportOrder.innerHTML =
+    '<option value="">Bitte Auftrag wählen</option>' +
     data.orders.map(order => `
       <option value="${order.id}">
         ${esc(order.title)}
       </option>
     `).join("");
+
+  reportOrder.value = data.orders.some(item => String(item.id) === selectedOrder) ? selectedOrder : "";
 
   homeOrders.innerHTML =
     data.orders
@@ -2608,9 +2701,9 @@ function renderInvoices(){
             </strong>
 
             <p>
-              ${esc(customer?.name || "")}
+              ${esc(invoice.details?.customerName ?? customer?.name ?? "")}
               ·
-              ${esc(order?.title || "")}
+              ${esc(invoice.details?.orderTitle ?? order?.title ?? "")}
             </p>
 
             <p>
@@ -2669,6 +2762,7 @@ function renderInvoiceDetail(){
       item => item.id === order.customerId
     );
 
+  const settings = invoice.details || data.settings;
   const invoiceDate =
     new Date(invoice.date);
 
@@ -2677,7 +2771,7 @@ function renderInvoiceDetail(){
 
   dueDate.setDate(
     dueDate.getDate() +
-    (Number(data.settings.paymentDays) || 14)
+    (Number(settings.paymentDays ?? 14))
   );
 
   box.innerHTML = `
@@ -2685,25 +2779,25 @@ function renderInvoiceDetail(){
 
       <p>
         <strong>
-          ${esc(data.settings.companyName)}
+          ${esc(settings.companyName)}
         </strong>
         <br>
 
-        ${esc(data.settings.companyAddress)}
+        ${esc(settings.companyAddress)}
         <br>
 
         ${
-          data.settings.taxNumber
+          settings.taxNumber
           ? "Steuernummer: " +
-            esc(data.settings.taxNumber) +
+            esc(settings.taxNumber) +
             "<br>"
           : ""
         }
 
         ${
-          data.settings.vatId
+          settings.vatId
           ? "USt-IdNr.: " +
-            esc(data.settings.vatId)
+            esc(settings.vatId)
           : ""
         }
       </p>
@@ -2712,11 +2806,11 @@ function renderInvoiceDetail(){
 
       <p>
         <strong>
-          ${esc(customer?.name || "")}
+          ${esc(invoice.details?.customerName ?? customer?.name ?? "")}
         </strong>
         <br>
 
-        ${esc(customer?.address || "")}
+        ${esc(invoice.details?.customerAddress ?? customer?.address ?? "")}
       </p>
 
       <h2>
@@ -2760,9 +2854,9 @@ function renderInvoiceDetail(){
 
             <td>
               ${euro(
-                material.quantity *
-                material.purchasePrice *
-                (1 + invoice.markup / 100)
+                material.lineTotal ?? (
+                  material.quantity * material.purchasePrice * (1 + invoice.markup / 100)
+                )
               )}
             </td>
 
@@ -2796,7 +2890,7 @@ function renderInvoiceDetail(){
       </div>
 
       <p class="note">
-        ${esc(data.settings.bankInfo)}
+        ${esc(settings.bankInfo)}
       </p>
 
       <div class="btnrow no-print">
@@ -2845,11 +2939,13 @@ function toggleInvoiceStatus(id){
       item => item.id === invoice.orderId
     );
 
-  if(
-    order &&
-    invoice.status === "Bezahlt"
-  ){
-    order.status = "Bezahlt";
+  if(order){
+    const related = data.invoices.filter(item => item.orderId === order.id);
+    if(related.every(item => item.status === "Bezahlt")){
+      order.status = "Bezahlt";
+    }else if(order.status === "Bezahlt"){
+      order.status = "Abgeschlossen";
+    }
   }
 
   saveData();
@@ -2857,27 +2953,40 @@ function toggleInvoiceStatus(id){
 }
 
 function saveCompanySettings(){
+  const days = readNumber(paymentDays,0,14);
+  const next = readNumber(nextInvoiceNumber,1,1001);
+  if(!validDays(days) || !validId(next) ||
+     next >= Number.MAX_SAFE_INTEGER || data.invoices.some(invoice => invoice.number >= next)){
+    alert("Bitte ein gültiges Zahlungsziel und eine Rechnungsnummer oberhalb der bisher vergebenen Nummern eingeben.");
+    return;
+  }
   data.settings = {
     companyName:companyName.value,
     companyAddress:companyAddress.value,
     taxNumber:taxNumber.value,
     vatId:vatId.value,
     bankInfo:bankInfo.value,
-    paymentDays:
-      Number(paymentDays.value) || 14,
-    nextInvoiceNumber:
-      Number(nextInvoiceNumber.value) ||
-      1001
+    paymentDays:days,
+    nextInvoiceNumber:next
   };
 
-  saveData();
+  if(!saveData()) return;
 
   alert("Firmendaten gespeichert.");
 }
 
 function exportData(){
+  let backup = JSON.stringify(data,null,2);
+  if(storageLocked){
+    try{
+      backup = localStorage.getItem(STORAGE_KEY) ?? backup;
+    }catch{
+      alert("Der Browserspeicher kann nicht gelesen werden.");
+      return;
+    }
+  }
   const file = new Blob(
-    [JSON.stringify(data,null,2)],
+    [backup],
     {type:"application/json"}
   );
 
@@ -2898,31 +3007,27 @@ function exportData(){
 }
 
 function importData(event){
-  const file =
-    event.target.files[0];
+  const input = event.target;
+  const file = input.files[0];
+  input.value = "";
+  if(!file) return;
 
-  if(!file){
-    return;
-  }
-
-  const reader =
-    new FileReader();
-
-  reader.onload = result => {
+  const reader = new FileReader();
+  reader.onerror = () => alert("Die Sicherungsdatei konnte nicht gelesen werden.");
+  reader.onload = () => {
+    let candidate;
     try{
-      data =
-        JSON.parse(result.target.result);
-
-      saveData();
-
-      alert("Daten importiert.");
+      candidate = validateBackup(JSON.parse(reader.result));
     }catch{
-      alert(
-        "Ungültige Sicherungsdatei."
-      );
+      alert("Ungültige SpenglerOS-Sicherung. Die bisherigen Daten bleiben unverändert.");
+      return;
     }
+    if(!confirm("Sicherung importieren und den aktuellen Datenbestand ersetzen?")) return;
+    if(!saveData(candidate,true)) return;
+    currentOrderId = currentCustomerId = currentInvoiceId = null;
+    rootNav("home",0,"SpenglerOS","Einmal dokumentieren – alles automatisch erledigen");
+    alert("Daten importiert.");
   };
-
   reader.readAsText(file);
 }
 
@@ -2933,9 +3038,12 @@ function deleteAllData(){
     return;
   }
 
-  localStorage.removeItem(
-    "spenglerosData"
-  );
+  try{
+    localStorage.removeItem(STORAGE_KEY);
+  }catch{
+    alert("Die Daten konnten nicht gelöscht werden.");
+    return;
+  }
 
   location.reload();
 }
@@ -2960,13 +3068,7 @@ function calculateGutter(){
     </strong>
     <br>
 
-    ${
-      areaPerDrain <= 50
-      ? "Kleinere Dimension prüfen."
-      : areaPerDrain <= 100
-      ? "Mittlere Dimension prüfen."
-      : "Größere Dimension oder zusätzlichen Ablauf prüfen."
-    }
+    <small>Nur Flächenaufteilung, keine Bemessung der Entwässerung.</small>
   `;
 }
 
@@ -3134,1610 +3236,12 @@ function renderEverything(){
   }
 }
 
-addMaterialRow(
-  "Zinkrinne 333",
-  8,
-  "m",
-  28.40
-);
-
-addMaterialRow(
-  "Ablaufstutzen",
-  2,
-  "Stk.",
-  19.90
-);
-
+addMaterialRow("", 0, "Stk.", 0);
+if(storageLocked){
+  alert("Die gespeicherten Daten konnten nicht geladen werden. Es wurde nichts überschrieben. In der Datensicherung kannst du die Originaldaten exportieren oder eine gültige Sicherung einspielen.");
+}
 renderEverything();
 </script>
 
 </body>
-"use client";
-
-import { useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  Boxes,
-  BriefcaseBusiness,
-  Building2,
-  CheckCircle2,
-  ChevronRight,
-  ClipboardList,
-  Clock3,
-  Euro,
-  LayoutDashboard,
-  Menu,
-  PackageCheck,
-  Plus,
-  ReceiptText,
-  Search,
-  Settings,
-  TrendingUp,
-  Users,
-  Warehouse,
-  X,
-} from "lucide-react";
-
-type EmployeeRole = "Obermonteur" | "Monteur" | "Helfer" | "Azubi";
-
-type Employee = {
-  id: number;
-  name: string;
-  role: EmployeeRole;
-  hourlyRate: number;
-  weeklyHours: number;
-  overtime: number;
-};
-
-type Material = {
-  id: number;
-  name: string;
-  sku: string;
-  category: string;
-  supplier: string;
-  manufacturer: string;
-  unit: string;
-  stock: number;
-  minStock: number;
-  purchasePrice: number;
-  sellingPrice: number;
-  updatedAt: string;
-};
-
-type Service = {
-  id: number;
-  name: string;
-  unit: string;
-  price: number;
-  category: string;
-};
-
-type TimeEntry = {
-  employeeId: number;
-  hours: number;
-};
-
-type MaterialEntry = {
-  materialId: number;
-  quantity: number;
-};
-
-type ServiceEntry = {
-  serviceId: number;
-  quantity: number;
-};
-
-type ReportStatus = "Entwurf" | "Freigegeben" | "Abgerechnet";
-
-type Report = {
-  id: number;
-  site: string;
-  customer: string;
-  date: string;
-  status: ReportStatus;
-  employees: TimeEntry[];
-  materials: MaterialEntry[];
-  services: ServiceEntry[];
-  note: string;
-};
-
-const initialEmployees: Employee[] = [
-  {
-    id: 1,
-    name: "Raphael Berger",
-    role: "Obermonteur",
-    hourlyRate: 78,
-    weeklyHours: 38.5,
-    overtime: 7.5,
-  },
-  {
-    id: 2,
-    name: "Max Huber",
-    role: "Monteur",
-    hourlyRate: 65,
-    weeklyHours: 40,
-    overtime: 3,
-  },
-  {
-    id: 3,
-    name: "Lukas Klein",
-    role: "Helfer",
-    hourlyRate: 48,
-    weeklyHours: 37,
-    overtime: 0,
-  },
-  {
-    id: 4,
-    name: "Ben Fischer",
-    role: "Azubi",
-    hourlyRate: 32,
-    weeklyHours: 35,
-    overtime: 1.5,
-  },
-];
-
-const initialMaterials: Material[] = [
-  {
-    id: 1,
-    name: "Soudal Fix All Kleber",
-    sku: "KL-001",
-    category: "Klebstoffe",
-    supplier: "Würth",
-    manufacturer: "Soudal",
-    unit: "Kartusche",
-    stock: 24,
-    minStock: 10,
-    purchasePrice: 11.5,
-    sellingPrice: 18.4,
-    updatedAt: "20.07.2026",
-  },
-  {
-    id: 2,
-    name: "Titanzink 0,7 mm",
-    sku: "TZ-070",
-    category: "Bleche",
-    supplier: "Rheinzink Direkt",
-    manufacturer: "Rheinzink",
-    unit: "m²",
-    stock: 86,
-    minStock: 25,
-    purchasePrice: 28.5,
-    sellingPrice: 45.6,
-    updatedAt: "18.07.2026",
-  },
-  {
-    id: 3,
-    name: "Rinnenhalter 333 mm",
-    sku: "RH-333",
-    category: "Entwässerung",
-    supplier: "DachProfi Süd",
-    manufacturer: "Grömo",
-    unit: "Stück",
-    stock: 67,
-    minStock: 40,
-    purchasePrice: 3.2,
-    sellingPrice: 5.5,
-    updatedAt: "12.07.2026",
-  },
-  {
-    id: 4,
-    name: "Spenglerschraube 4,5 × 35",
-    sku: "SS-4535",
-    category: "Befestigung",
-    supplier: "Würth",
-    manufacturer: "Würth",
-    unit: "Stück",
-    stock: 320,
-    minStock: 100,
-    purchasePrice: 0.18,
-    sellingPrice: 0.45,
-    updatedAt: "08.07.2026",
-  },
-];
-
-const initialServices: Service[] = [
-  {
-    id: 1,
-    name: "Attika-Ecke ausbilden",
-    unit: "Stück",
-    price: 30,
-    category: "Attika",
-  },
-  {
-    id: 2,
-    name: "Rinnenstoß verlöten",
-    unit: "Stück",
-    price: 5,
-    category: "Dachrinne",
-  },
-  {
-    id: 3,
-    name: "Ablaufkasten montieren",
-    unit: "Stück",
-    price: 85,
-    category: "Entwässerung",
-  },
-  {
-    id: 4,
-    name: "Kamin einfassen",
-    unit: "Pauschal",
-    price: 420,
-    category: "Anschlüsse",
-  },
-];
-
-const initialReports: Report[] = [
-  {
-    id: 1001,
-    site: "EFH Müller – Attika",
-    customer: "Familie Müller",
-    date: "23.07.2026",
-    status: "Entwurf",
-    employees: [
-      { employeeId: 1, hours: 8 },
-      { employeeId: 4, hours: 4 },
-    ],
-    materials: [
-      { materialId: 1, quantity: 2 },
-      { materialId: 2, quantity: 12.5 },
-    ],
-    services: [{ serviceId: 1, quantity: 4 }],
-    note: "Vier Attika-Ecken hergestellt.",
-  },
-  {
-    id: 1002,
-    site: "Wohnanlage West – Dachrinne",
-    customer: "Hausverwaltung West",
-    date: "22.07.2026",
-    status: "Freigegeben",
-    employees: [
-      { employeeId: 2, hours: 7.5 },
-      { employeeId: 3, hours: 5 },
-    ],
-    materials: [{ materialId: 3, quantity: 67 }],
-    services: [{ serviceId: 2, quantity: 12 }],
-    note: "Die App schlug 70 Rinnenhalter vor. Tatsächlich wurden 67 verbaut.",
-  },
-];
-
-const navigation = [
-  {
-    id: "dashboard",
-    label: "Übersicht",
-    icon: LayoutDashboard,
-  },
-  {
-    id: "reports",
-    label: "Rapporte",
-    icon: ClipboardList,
-  },
-  {
-    id: "materials",
-    label: "Materialdatenbank",
-    icon: Boxes,
-  },
-  {
-    id: "services",
-    label: "Festpreis-Leistungen",
-    icon: BriefcaseBusiness,
-  },
-  {
-    id: "warehouse",
-    label: "Lager",
-    icon: Warehouse,
-  },
-  {
-    id: "employees",
-    label: "Mitarbeiter",
-    icon: Users,
-  },
-  {
-    id: "suppliers",
-    label: "Lieferanten & Hersteller",
-    icon: Building2,
-  },
-  {
-    id: "invoices",
-    label: "Rechnungen",
-    icon: ReceiptText,
-  },
-  {
-    id: "settings",
-    label: "Einstellungen",
-    icon: Settings,
-  },
-];
-
-function money(value: number) {
-  return new Intl.NumberFormat("de-DE", {
-    style: "currency",
-    currency: "EUR",
-  }).format(value);
-}
-
-export default function Home() {
-  const [activePage, setActivePage] = useState("dashboard");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [search, setSearch] = useState("");
-
-  const [employees] = useState<Employee[]>(initialEmployees);
-  const [materials, setMaterials] = useState<Material[]>(initialMaterials);
-  const [services, setServices] = useState<Service[]>(initialServices);
-  const [reports, setReports] = useState<Report[]>(initialReports);
-
-  const [selectedReportId, setSelectedReportId] = useState<number>(
-    initialReports[0].id,
-  );
-
-  useEffect(() => {
-    const savedData = localStorage.getItem("werkflow-demo");
-
-    if (!savedData) {
-      return;
-    }
-
-    try {
-      const parsedData = JSON.parse(savedData);
-
-      if (parsedData.materials) {
-        setMaterials(parsedData.materials);
-      }
-
-      if (parsedData.services) {
-        setServices(parsedData.services);
-      }
-
-      if (parsedData.reports) {
-        setReports(parsedData.reports);
-      }
-    } catch (error) {
-      console.error("Gespeicherte Daten konnten nicht geladen werden.", error);
-    }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem(
-      "werkflow-demo",
-      JSON.stringify({
-        materials,
-        services,
-        reports,
-      }),
-    );
-  }, [materials, services, reports]);
-
-  const selectedReport =
-    reports.find((report) => report.id === selectedReportId) ?? reports[0];
-
-  const lowStockMaterials = materials.filter(
-    (material) => material.stock <= material.minStock,
-  );
-
-  function calculateReportTotal(report: Report) {
-    const employeeTotal = report.employees.reduce((sum, entry) => {
-      const employee = employees.find(
-        (item) => item.id === entry.employeeId,
-      );
-
-      return sum + (employee?.hourlyRate ?? 0) * entry.hours;
-    }, 0);
-
-    const materialTotal = report.materials.reduce((sum, entry) => {
-      const material = materials.find(
-        (item) => item.id === entry.materialId,
-      );
-
-      return sum + (material?.sellingPrice ?? 0) * entry.quantity;
-    }, 0);
-
-    const serviceTotal = report.services.reduce((sum, entry) => {
-      const service = services.find(
-        (item) => item.id === entry.serviceId,
-      );
-
-      return sum + (service?.price ?? 0) * entry.quantity;
-    }, 0);
-
-    return employeeTotal + materialTotal + serviceTotal;
-  }
-
-  function updateReport(updatedReport: Report) {
-    setReports((currentReports) =>
-      currentReports.map((report) =>
-        report.id === updatedReport.id ? updatedReport : report,
-      ),
-    );
-  }
-
-  function createNewReport() {
-    const newReport: Report = {
-      id: Date.now(),
-      site: "Neue Baustelle",
-      customer: "Neuer Kunde",
-      date: new Date().toLocaleDateString("de-DE"),
-      status: "Entwurf",
-      employees: [],
-      materials: [],
-      services: [],
-      note: "",
-    };
-
-    setReports((currentReports) => [newReport, ...currentReports]);
-    setSelectedReportId(newReport.id);
-    setActivePage("reports");
-  }
-
-  const pageTitle =
-    navigation.find((item) => item.id === activePage)?.label ?? "Übersicht";
-
-  return (
-    <div className="app-shell">
-      <aside className={`sidebar ${mobileMenuOpen ? "sidebar-open" : ""}`}>
-        <div className="brand">
-          <div className="brand-icon">
-            <PackageCheck size={22} />
-          </div>
-
-          <div>
-            <strong>WerkFlow</strong>
-            <span>Handwerker-App</span>
-          </div>
-
-          <button
-            className="icon-button mobile-close"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-label="Menü schließen"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <nav className="navigation">
-          {navigation.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <button
-                key={item.id}
-                className={
-                  activePage === item.id
-                    ? "navigation-item active"
-                    : "navigation-item"
-                }
-                onClick={() => {
-                  setActivePage(item.id);
-                  setMobileMenuOpen(false);
-                }}
-              >
-                <Icon size={19} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-profile">
-          <div className="profile-avatar">RB</div>
-
-          <div>
-            <strong>Raphael Berger</strong>
-            <span>Administrator</span>
-          </div>
-        </div>
-      </aside>
-
-      <main className="main-content">
-        <header className="topbar">
-          <div className="topbar-title">
-            <button
-              className="icon-button mobile-menu"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Menü öffnen"
-            >
-              <Menu size={22} />
-            </button>
-
-            <div>
-              <p>WerkFlow Betriebsübersicht</p>
-              <h1>{pageTitle}</h1>
-            </div>
-          </div>
-
-          <div className="topbar-actions">
-            <div className="search-field">
-              <Search size={18} />
-
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Suchen …"
-              />
-            </div>
-
-            <button className="primary-button" onClick={createNewReport}>
-              <Plus size={18} />
-              Neuer Rapport
-            </button>
-          </div>
-        </header>
-
-        <section className="page-content">
-          {activePage === "dashboard" && (
-            <Dashboard
-              reports={reports}
-              lowStockMaterials={lowStockMaterials}
-              reportTotal={calculateReportTotal}
-              onOpenReports={() => setActivePage("reports")}
-              onOpenWarehouse={() => setActivePage("warehouse")}
-              onSelectReport={(reportId) => {
-                setSelectedReportId(reportId);
-                setActivePage("reports");
-              }}
-            />
-          )}
-
-          {activePage === "reports" && (
-            <ReportsPage
-              reports={reports}
-              selectedReport={selectedReport}
-              employees={employees}
-              materials={materials}
-              services={services}
-              reportTotal={calculateReportTotal}
-              onSelectReport={setSelectedReportId}
-              onUpdateReport={updateReport}
-              onCreateReport={createNewReport}
-            />
-          )}
-
-          {activePage === "materials" && (
-            <MaterialsPage
-              materials={materials}
-              search={search}
-              onAddMaterial={() => {
-                const newMaterial: Material = {
-                  id: Date.now(),
-                  name: "Neues Material",
-                  sku: `MAT-${materials.length + 1}`,
-                  category: "Sonstiges",
-                  supplier: "Nicht zugeordnet",
-                  manufacturer: "Nicht zugeordnet",
-                  unit: "Stück",
-                  stock: 0,
-                  minStock: 0,
-                  purchasePrice: 0,
-                  sellingPrice: 0,
-                  updatedAt: new Date().toLocaleDateString("de-DE"),
-                };
-
-                setMaterials((currentMaterials) => [
-                  ...currentMaterials,
-                  newMaterial,
-                ]);
-              }}
-            />
-          )}
-
-          {activePage === "services" && (
-            <ServicesPage
-              services={services}
-              onAddService={() => {
-                const newService: Service = {
-                  id: Date.now(),
-                  name: "Neue Leistung",
-                  unit: "Stück",
-                  price: 0,
-                  category: "Sonstiges",
-                };
-
-                setServices((currentServices) => [
-                  ...currentServices,
-                  newService,
-                ]);
-              }}
-            />
-          )}
-
-          {activePage === "warehouse" && (
-            <WarehousePage materials={materials} />
-          )}
-
-          {activePage === "employees" && (
-            <EmployeesPage employees={employees} />
-          )}
-
-          {activePage === "suppliers" && <SuppliersPage />}
-
-          {activePage === "invoices" && <InvoicesPage />}
-
-          {activePage === "settings" && <SettingsPage />}
-        </section>
-      </main>
-    </div>
-  );
-}
-
-type DashboardProps = {
-  reports: Report[];
-  lowStockMaterials: Material[];
-  reportTotal: (report: Report) => number;
-  onOpenReports: () => void;
-  onOpenWarehouse: () => void;
-  onSelectReport: (reportId: number) => void;
-};
-
-function Dashboard({
-  reports,
-  lowStockMaterials,
-  reportTotal,
-  onOpenReports,
-  onOpenWarehouse,
-  onSelectReport,
-}: DashboardProps) {
-  const completeValue = reports.reduce(
-    (sum, report) => sum + reportTotal(report),
-    0,
-  );
-
-  return (
-    <>
-      <div className="hero">
-        <div>
-          <span className="badge badge-green">
-            <CheckCircle2 size={15} />
-            Demo-Grundgerüst aktiv
-          </span>
-
-          <h2>Der digitale Bauleiter für deinen Betrieb.</h2>
-
-          <p>
-            Rapport, Material, Mitarbeiter, Lager und Rechnung greifen auf
-            dieselbe Datenbasis zu.
-          </p>
-        </div>
-
-        <button className="secondary-button" onClick={onOpenReports}>
-          Rapporte ansehen
-          <ChevronRight size={17} />
-        </button>
-      </div>
-
-      <div className="statistics-grid">
-        <StatisticCard
-          icon={<ClipboardList />}
-          label="Offene Rapporte"
-          value={String(
-            reports.filter((report) => report.status !== "Abgerechnet").length,
-          )}
-          information="Aktuelle Baustellen"
-        />
-
-        <StatisticCard
-          icon={<Clock3 />}
-          label="Erfasste Stunden"
-          value="173 h"
-          information="+13 Überstunden"
-        />
-
-        <StatisticCard
-          icon={<Euro />}
-          label="Auftragswert"
-          value={money(completeValue)}
-          information="Aktuelle Rapporte"
-        />
-
-        <StatisticCard
-          icon={<AlertTriangle />}
-          label="Niedriger Bestand"
-          value={String(lowStockMaterials.length)}
-          information="Nachbestellung prüfen"
-        />
-      </div>
-
-      <div className="dashboard-columns">
-        <Card
-          title="Aktuelle Rapporte"
-          actionText="Alle anzeigen"
-          onAction={onOpenReports}
-        >
-          <div className="list">
-            {reports.map((report) => (
-              <button
-                className="list-row"
-                key={report.id}
-                onClick={() => onSelectReport(report.id)}
-              >
-                <div>
-                  <strong>{report.site}</strong>
-                  <span>
-                    {report.customer} · {report.date}
-                  </span>
-                </div>
-
-                <div className="list-row-right">
-                  <StatusBadge status={report.status} />
-                  <strong>{money(reportTotal(report))}</strong>
-                </div>
-              </button>
-            ))}
-          </div>
-        </Card>
-
-        <Card
-          title="Lagerwarnungen"
-          actionText="Zum Lager"
-          onAction={onOpenWarehouse}
-        >
-          {lowStockMaterials.length === 0 ? (
-            <div className="empty-state">
-              Keine kritischen Lagerbestände.
-            </div>
-          ) : (
-            lowStockMaterials.map((material) => (
-              <div className="warning-row" key={material.id}>
-                <AlertTriangle size={18} />
-
-                <div>
-                  <strong>{material.name}</strong>
-                  <span>
-                    {material.stock} {material.unit} verfügbar · Mindestbestand{" "}
-                    {material.minStock}
-                  </span>
-                </div>
-              </div>
-            ))
-          )}
-
-          <div className="warning-row warning-row-green">
-            <TrendingUp size={18} />
-
-            <div>
-              <strong>Preisänderungen</strong>
-              <span>
-                Neue Einkaufspreise können später automatisch übernommen
-                werden.
-              </span>
-            </div>
-          </div>
-        </Card>
-      </div>
-    </>
-  );
-}
-
-type MaterialsPageProps = {
-  materials: Material[];
-  search: string;
-  onAddMaterial: () => void;
-};
-
-function MaterialsPage({
-  materials,
-  search,
-  onAddMaterial,
-}: MaterialsPageProps) {
-  const filteredMaterials = materials.filter((material) =>
-    material.name.toLowerCase().includes(search.toLowerCase()),
-  );
-
-  return (
-    <Card
-      title="Materialdatenbank"
-      actionText="+ Material"
-      onAction={onAddMaterial}
-    >
-      <div className="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Material</th>
-              <th>Kategorie</th>
-              <th>Lieferant</th>
-              <th>Bestand</th>
-              <th>Einkauf</th>
-              <th>Verkauf</th>
-              <th>Aktualisiert</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {filteredMaterials.map((material) => (
-              <tr key={material.id}>
-                <td>
-                  <strong>{material.name}</strong>
-                  <small>
-                    {material.sku} · {material.manufacturer}
-                  </small>
-                </td>
-
-                <td>{material.category}</td>
-                <td>{material.supplier}</td>
-
-                <td>
-                  <span
-                    className={
-                      material.stock <= material.minStock
-                        ? "stock-low"
-                        : undefined
-                    }
-                  >
-                    {material.stock} {material.unit}
-                  </span>
-                </td>
-
-                <td>{money(material.purchasePrice)}</td>
-                <td>{money(material.sellingPrice)}</td>
-                <td>{material.updatedAt}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
-  );
-}
-
-type ServicesPageProps = {
-  services: Service[];
-  onAddService: () => void;
-};
-
-function ServicesPage({
-  services,
-  onAddService,
-}: ServicesPageProps) {
-  return (
-    <Card
-      title="Festpreis-Leistungen"
-      actionText="+ Leistung"
-      onAction={onAddService}
-    >
-      <div className="service-grid">
-        {services.map((service) => (
-          <div className="service-card" key={service.id}>
-            <span>{service.category}</span>
-            <h3>{service.name}</h3>
-
-            <div>
-              <strong>{money(service.price)}</strong>
-              <small>pro {service.unit}</small>
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
-type EmployeesPageProps = {
-  employees: Employee[];
-};
-
-function EmployeesPage({ employees }: EmployeesPageProps) {
-  return (
-    <div className="employee-grid">
-      {employees.map((employee) => (
-        <div className="employee-card" key={employee.id}>
-          <div className="employee-header">
-            <div className="employee-avatar">
-              {employee.name
-                .split(" ")
-                .map((word) => word[0])
-                .join("")}
-            </div>
-
-            <div>
-              <h3>{employee.name}</h3>
-              <span>{employee.role}</span>
-            </div>
-          </div>
-
-          <div className="employee-statistics">
-            <div>
-              <span>Abrechnung</span>
-              <strong>{money(employee.hourlyRate)}/h</strong>
-            </div>
-
-            <div>
-              <span>Diese Woche</span>
-              <strong>{employee.weeklyHours} h</strong>
-            </div>
-
-            <div>
-              <span>Überstunden</span>
-              <strong>{employee.overtime} h</strong>
-            </div>
-          </div>
-
-          <button className="secondary-button full-width">
-            Profil öffnen
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-type ReportsPageProps = {
-  reports: Report[];
-  selectedReport: Report;
-  employees: Employee[];
-  materials: Material[];
-  services: Service[];
-  reportTotal: (report: Report) => number;
-  onSelectReport: (reportId: number) => void;
-  onUpdateReport: (report: Report) => void;
-  onCreateReport: () => void;
-};
-
-function ReportsPage({
-  reports,
-  selectedReport,
-  employees,
-  materials,
-  services,
-  reportTotal,
-  onSelectReport,
-  onUpdateReport,
-  onCreateReport,
-}: ReportsPageProps) {
-  return (
-    <div className="reports-layout">
-      <Card
-        title="Rapporte"
-        actionText="+ Neuer Rapport"
-        onAction={onCreateReport}
-      >
-        <div className="list">
-          {reports.map((report) => (
-            <button
-              key={report.id}
-              className={
-                selectedReport.id === report.id
-                  ? "list-row selected"
-                  : "list-row"
-              }
-              onClick={() => onSelectReport(report.id)}
-            >
-              <div>
-                <strong>{report.site}</strong>
-                <span>
-                  {report.customer} · {report.date}
-                </span>
-              </div>
-
-              <div className="list-row-right">
-                <StatusBadge status={report.status} />
-                <strong>{money(reportTotal(report))}</strong>
-              </div>
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      <ReportEditor
-        report={selectedReport}
-        employees={employees}
-        materials={materials}
-        services={services}
-        total={reportTotal(selectedReport)}
-        onChange={onUpdateReport}
-      />
-    </div>
-  );
-}
-
-type ReportEditorProps = {
-  report: Report;
-  employees: Employee[];
-  materials: Material[];
-  services: Service[];
-  total: number;
-  onChange: (report: Report) => void;
-};
-
-function ReportEditor({
-  report,
-  employees,
-  materials,
-  services,
-  total,
-  onChange,
-}: ReportEditorProps) {
-  function addEmployeeEntry() {
-    onChange({
-      ...report,
-      employees: [
-        ...report.employees,
-        {
-          employeeId: employees[0].id,
-          hours: 1,
-        },
-      ],
-    });
-  }
-
-  function addMaterialEntry() {
-    onChange({
-      ...report,
-      materials: [
-        ...report.materials,
-        {
-          materialId: materials[0].id,
-          quantity: 1,
-        },
-      ],
-    });
-  }
-
-  function addServiceEntry() {
-    onChange({
-      ...report,
-      services: [
-        ...report.services,
-        {
-          serviceId: services[0].id,
-          quantity: 1,
-        },
-      ],
-    });
-  }
-
-  return (
-    <div className="card report-editor">
-      <div className="card-header report-editor-header">
-        <div>
-          <span className="badge">
-            Rapport #{String(report.id).slice(-4)}
-          </span>
-          <h2>{report.site}</h2>
-        </div>
-
-        <strong className="report-total">{money(total)}</strong>
-      </div>
-
-      <div className="form-grid">
-        <label>
-          Baustelle
-          <input
-            value={report.site}
-            onChange={(event) =>
-              onChange({
-                ...report,
-                site: event.target.value,
-              })
-            }
-          />
-        </label>
-
-        <label>
-          Kunde
-          <input
-            value={report.customer}
-            onChange={(event) =>
-              onChange({
-                ...report,
-                customer: event.target.value,
-              })
-            }
-          />
-        </label>
-      </div>
-
-      <EditorSection
-        title="Mitarbeiter & Zeiten"
-        actionText="Mitarbeiter hinzufügen"
-        onAction={addEmployeeEntry}
-      >
-        {report.employees.map((entry, index) => (
-          <div className="entry-row" key={`${entry.employeeId}-${index}`}>
-            <select
-              value={entry.employeeId}
-              onChange={(event) => {
-                const updatedEntries = [...report.employees];
-
-                updatedEntries[index] = {
-                  ...entry,
-                  employeeId: Number(event.target.value),
-                };
-
-                onChange({
-                  ...report,
-                  employees: updatedEntries,
-                });
-              }}
-            >
-              {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.name} – {employee.role}
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="number"
-              min="0"
-              step="0.25"
-              value={entry.hours}
-              onChange={(event) => {
-                const updatedEntries = [...report.employees];
-
-                updatedEntries[index] = {
-                  ...entry,
-                  hours: Number(event.target.value),
-                };
-
-                onChange({
-                  ...report,
-                  employees: updatedEntries,
-                });
-              }}
-            />
-
-            <span>Stunden</span>
-          </div>
-        ))}
-      </EditorSection>
-
-      <EditorSection
-        title="Material"
-        actionText="Material hinzufügen"
-        onAction={addMaterialEntry}
-      >
-        {report.materials.map((entry, index) => {
-          const selectedMaterial = materials.find(
-            (material) => material.id === entry.materialId,
-          );
-
-          return (
-            <div
-              className="entry-row"
-              key={`${entry.materialId}-${index}`}
-            >
-              <select
-                value={entry.materialId}
-                onChange={(event) => {
-                  const updatedEntries = [...report.materials];
-
-                  updatedEntries[index] = {
-                    ...entry,
-                    materialId: Number(event.target.value),
-                  };
-
-                  onChange({
-                    ...report,
-                    materials: updatedEntries,
-                  });
-                }}
-              >
-                {materials.map((material) => (
-                  <option key={material.id} value={material.id}>
-                    {material.name}
-                  </option>
-                ))}
-              </select>
-
-              <input
-                type="number"
-                min="0"
-                step="0.1"
-                value={entry.quantity}
-                onChange={(event) => {
-                  const updatedEntries = [...report.materials];
-
-                  updatedEntries[index] = {
-                    ...entry,
-                    quantity: Number(event.target.value),
-                  };
-
-                  onChange({
-                    ...report,
-                    materials: updatedEntries,
-                  });
-                }}
-              />
-
-              <span>{selectedMaterial?.unit}</span>
-            </div>
-          );
-        })}
-
-        <div className="ai-information">
-          KI-Vorschlag: 70 Rinnenhalter erkannt. Die tatsächlich verbaute
-          Menge kann direkt auf 67 geändert werden.
-        </div>
-      </EditorSection>
-
-      <EditorSection
-        title="Festpreis-Leistungen"
-        actionText="Leistung hinzufügen"
-        onAction={addServiceEntry}
-      >
-        {report.services.map((entry, index) => {
-          const selectedService = services.find(
-            (service) => service.id === entry.serviceId,
-          );
-
-          return (
-            <div
-              className="entry-row"
-              key={`${entry.serviceId}-${index}`}
-            >
-              <select
-                value={entry.serviceId}
-                onChange={(event) => {
-                  const updatedEntries = [...report.services];
-
-                  updatedEntries[index] = {
-                    ...entry,
-                    serviceId: Number(event.target.value),
-                  };
-
-                  onChange({
-                    ...report,
-                    services: updatedEntries,
-                  });
-                }}
-              >
-                {services.map((service) => (
-                  <option key={service.id} value={service.id}>
-                    {service.name} – {money(service.price)}
-                  </option>
-                ))}
-              </select>
-
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={entry.quantity}
-                onChange={(event) => {
-                  const updatedEntries = [...report.services];
-
-                  updatedEntries[index] = {
-                    ...entry,
-                    quantity: Number(event.target.value),
-                  };
-
-                  onChange({
-                    ...report,
-                    services: updatedEntries,
-                  });
-                }}
-              />
-
-              <span>{selectedService?.unit}</span>
-            </div>
-          );
-        })}
-      </EditorSection>
-
-      <label className="note-field">
-        Notiz
-        <textarea
-          value={report.note}
-          onChange={(event) =>
-            onChange({
-              ...report,
-              note: event.target.value,
-            })
-          }
-        />
-      </label>
-
-      <div className="report-actions">
-        <button className="secondary-button">
-          Zwischenspeichern
-        </button>
-
-        <button
-          className="primary-button"
-          onClick={() =>
-            onChange({
-              ...report,
-              status: "Freigegeben",
-            })
-          }
-        >
-          Rapport freigeben
-        </button>
-      </div>
-    </div>
-  );
-}
-
-type EditorSectionProps = {
-  title: string;
-  actionText: string;
-  onAction: () => void;
-  children: React.ReactNode;
-};
-
-function EditorSection({
-  title,
-  actionText,
-  onAction,
-  children,
-}: EditorSectionProps) {
-  return (
-    <div className="editor-section">
-      <div className="editor-section-header">
-        <h3>{title}</h3>
-
-        <button className="text-button" onClick={onAction}>
-          <Plus size={16} />
-          {actionText}
-        </button>
-      </div>
-
-      {children}
-    </div>
-  );
-}
-
-type WarehousePageProps = {
-  materials: Material[];
-};
-
-function WarehousePage({ materials }: WarehousePageProps) {
-  return (
-    <Card
-      title="Lagerübersicht"
-      actionText="Bestellvorschlag"
-      onAction={() => {
-        window.alert(
-          "Demo: Ein Bestellvorschlag für niedrige Lagerbestände wurde vorbereitet.",
-        );
-      }}
-    >
-      <div className="warehouse-grid">
-        {materials.map((material) => {
-          const percentage = Math.min(
-            100,
-            Math.round(
-              (material.stock /
-                Math.max(material.minStock * 2, 1)) *
-                100,
-            ),
-          );
-
-          return (
-            <div className="warehouse-card" key={material.id}>
-              <div>
-                <strong>{material.name}</strong>
-                <span>
-                  {material.sku} · {material.unit}
-                </span>
-              </div>
-
-              <div className="warehouse-stock">{material.stock}</div>
-
-              <div className="progress-bar">
-                <i style={{ width: `${percentage}%` }} />
-              </div>
-
-              <small>Mindestbestand: {material.minStock}</small>
-            </div>
-          );
-        })}
-      </div>
-    </Card>
-  );
-}
-
-function SuppliersPage() {
-  const suppliers = [
-    {
-      company: "Würth",
-      category: "Werkzeuge & Befestigung",
-      contact: "Thomas Maier",
-      phone: "+49 171 555 1234",
-      email: "thomas.maier@example.de",
-    },
-    {
-      company: "Rheinzink Direkt",
-      category: "Titanzink & Zubehör",
-      contact: "Anna Keller",
-      phone: "+49 160 222 9911",
-      email: "anna.keller@example.de",
-    },
-    {
-      company: "DachProfi Süd",
-      category: "Dach- und Spenglerbedarf",
-      contact: "Markus Steiner",
-      phone: "+49 172 888 4512",
-      email: "markus.steiner@example.de",
-    },
-  ];
-
-  return (
-    <div className="supplier-grid">
-      {suppliers.map((supplier) => (
-        <div className="supplier-card" key={supplier.company}>
-          <Building2 size={24} />
-
-          <h3>{supplier.company}</h3>
-          <span>{supplier.category}</span>
-
-          <hr />
-
-          <small>Außendienst</small>
-          <strong>{supplier.contact}</strong>
-          <a href={`tel:${supplier.phone}`}>{supplier.phone}</a>
-          <a href={`mailto:${supplier.email}`}>{supplier.email}</a>
-
-          <button className="secondary-button full-width">
-            Kontakt öffnen
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function InvoicesPage() {
-  return (
-    <Card
-      title="Rechnungsübersicht"
-      actionText="+ Rechnung"
-      onAction={() => {
-        window.alert(
-          "Demo: Eine Rechnung kann später aus einem freigegebenen Rapport erstellt werden.",
-        );
-      }}
-    >
-      <div className="invoice-summary">
-        <div>
-          <span>Offen</span>
-          <strong>{money(6820)}</strong>
-        </div>
-
-        <div>
-          <span>Bezahlt</span>
-          <strong>{money(12450)}</strong>
-        </div>
-
-        <div>
-          <span>Überfällig</span>
-          <strong>{money(980)}</strong>
-        </div>
-      </div>
-
-      <div className="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Nummer</th>
-              <th>Kunde</th>
-              <th>Projekt</th>
-              <th>Betrag</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td>RE-2026-1042</td>
-              <td>Familie Müller</td>
-              <td>EFH Müller – Attika</td>
-              <td>{money(2380)}</td>
-              <td>
-                <span className="status status-draft">
-                  Entwurf
-                </span>
-              </td>
-            </tr>
-
-            <tr>
-              <td>RE-2026-1041</td>
-              <td>Hausverwaltung West</td>
-              <td>Wohnanlage West</td>
-              <td>{money(4440)}</td>
-              <td>
-                <span className="status status-approved">
-                  Versendet
-                </span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </Card>
-  );
-}
-
-function SettingsPage() {
-  const settings = [
-    "Stundensätze & Rollen",
-    "Materialaufschläge",
-    "Rechnungsdaten",
-    "DATEV & Buchhaltung",
-    "Benutzerrechte",
-    "KI-Einstellungen",
-  ];
-
-  return (
-    <div className="settings-grid">
-      {settings.map((setting) => (
-        <button className="settings-card" key={setting}>
-          <Settings size={21} />
-
-          <div>
-            <strong>{setting}</strong>
-            <span>Konfiguration öffnen</span>
-          </div>
-
-          <ChevronRight size={18} />
-        </button>
-      ))}
-    </div>
-  );
-}
-
-type StatisticCardProps = {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  information: string;
-};
-
-function StatisticCard({
-  icon,
-  label,
-  value,
-  information,
-}: StatisticCardProps) {
-  return (
-    <div className="statistic-card">
-      <div className="statistic-icon">{icon}</div>
-      <span>{label}</span>
-      <strong>{value}</strong>
-      <small>{information}</small>
-    </div>
-  );
-}
-
-type CardProps = {
-  title: string;
-  actionText?: string;
-  onAction?: () => void;
-  children: React.ReactNode;
-};
-
-function Card({
-  title,
-  actionText,
-  onAction,
-  children,
-}: CardProps) {
-  return (
-    <div className="card">
-      <div className="card-header">
-        <h2>{title}</h2>
-
-        {actionText && (
-          <button className="text-button" onClick={onAction}>
-            {actionText}
-          </button>
-        )}
-      </div>
-
-      {children}
-    </div>
-  );
-}
-
-function StatusBadge({ status }: { status: ReportStatus }) {
-  let className = "status status-draft";
-
-  if (status === "Freigegeben") {
-    className = "status status-approved";
-  }
-
-  if (status === "Abgerechnet") {
-    className = "status status-complete";
-  }
-
-  return <span className={className}>{status}</span>;
-}
 </html>
