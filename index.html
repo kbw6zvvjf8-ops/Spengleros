@@ -486,6 +486,24 @@ nav button.active{
     border:0;
   }
 }
+
+.measure-line{min-width:0;margin:0 0 12px;padding:8px 11px 11px;border:1px solid var(--border);border-radius:12px}
+.measure-line legend{padding:0 5px;font-weight:800;color:var(--dark)}
+.measure-line[data-kind="deduct"] legend{color:#8e3535}
+.measure-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 9px}
+.measure-fields label{min-width:0}
+.measure-fields input,.measure-fields select{display:block;margin-top:5px;font-size:16px}
+#measureWaste,#measureNotes{font-size:16px}
+.measure-line-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
+.measure-line-footer span{font-size:13px;font-weight:750}
+.measure-remove{width:auto;margin:0}
+.measure-actions{margin-bottom:14px}
+#measureHint{margin:0 0 9px;font-size:13px}
+#measureTotals{margin:0 0 10px}
+#measureTotals div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 0}
+#measureTotals dd{margin:0;font-weight:800;text-align:right;white-space:nowrap}
+#measureNet,#measureMaterial{font-size:1.07rem}
+
 </style>
 </head>
 
@@ -735,41 +753,36 @@ nav button.active{
 
 <section id="order-measure" class="screen">
 
-  <div class="card">
+  <form id="measureForm" class="card" novalidate>
     <h3>Aufmaß</h3>
+    <p class="note">Maße in Metern eingeben. Rechtecke, Dreiecke und Trapeze kannst du kombinieren. Ausschnitte werden getrennt abgezogen.</p>
 
-    <div class="row">
-      <div>
-        <label>Länge in m</label>
-        <input id="measureLength"
-          type="number"
-          step="0.01">
-      </div>
+    <div id="measureLines"></div>
 
-      <div>
-        <label>Breite oder Höhe in m</label>
-        <input id="measureWidth"
-          type="number"
-          step="0.01">
-      </div>
+    <div class="btnrow measure-actions">
+      <button id="addMeasureArea" type="button" class="btn secondary">+ Teilfläche</button>
+      <button id="addMeasureCutout" type="button" class="btn secondary">+ Ausschnitt</button>
     </div>
 
-    <label>Abzüge in m²</label>
-    <input id="measureDeduct"
-      type="number"
-      step="0.01"
-      value="0">
+    <label for="measureWaste">Verschnitt in %</label>
+    <input id="measureWaste" type="text" inputmode="decimal" value="0" autocomplete="off">
 
-    <label>Notizen</label>
-    <textarea id="measureNotes"></textarea>
+    <label for="measureNotes">Notizen</label>
+    <textarea id="measureNotes" placeholder="z. B. Maße vor Ort geprüft"></textarea>
 
-    <button class="btn" onclick="saveMeasurement()">
-      Aufmaß speichern
-    </button>
+    <div class="result" id="measureResult">
+      <p id="measureHint" role="status"></p>
+      <dl id="measureTotals" hidden>
+        <div><dt>Fläche vor Abzug</dt><dd id="measureGross"></dd></div>
+        <div><dt>Ausschnitte und Abzüge</dt><dd id="measureDeductions"></dd></div>
+        <div><dt>Nettofläche</dt><dd id="measureNet"></dd></div>
+        <div><dt>Materialbedarf geschätzt</dt><dd id="measureMaterial"></dd></div>
+      </dl>
+      <p class="note">Materialbedarf = Nettofläche plus gewählter Verschnitt. Scharenbreiten, Falze und Zuschnitt separat berücksichtigen.</p>
+    </div>
 
-    <div id="measureResult" class="result"></div>
-
-  </div>
+    <button class="btn" type="submit">Aufmaß speichern</button>
+  </form>
 
 </section>
 
@@ -1308,6 +1321,7 @@ nav button.active{
 
 </div>
 
+<script src="aufmass.js"></script>
 <script>
 const defaultData = {
   customers: [],
@@ -1362,9 +1376,7 @@ function validateBackup(value){
        !strings(row,["address","description","status","priority","notes","created"]) ||
        (row.photos != null && (!Array.isArray(row.photos) || !row.photos.every(validPhoto))) ||
        (row.checklist != null && !record(row.checklist)) ||
-       (row.measurement != null && (!record(row.measurement) ||
-         !["length","width","deduct","area"].every(key => Number.isFinite(row.measurement[key])) ||
-         !strings(row.measurement,["notes"])))){
+       (row.measurement != null && !Aufmass.isStored(row.measurement))){
       throw new Error("Ungültiger Auftrag");
     }
   }
@@ -1492,6 +1504,7 @@ function setHeader(title,subtitle,showBack){
 }
 
 function rootNav(id,index,title,subtitle){
+  if(id !== "order-measure" && !canLeaveMeasurement()) return;
   historyStack = [];
 
   document.querySelectorAll(".screen").forEach(screen => {
@@ -1534,6 +1547,7 @@ function openScreen(id,title,subtitle){
 }
 
 function goBack(){
+  if(!canLeaveMeasurement()) return;
   const previous = historyStack.pop();
 
   if(!previous){
@@ -1912,6 +1926,9 @@ function renderOrderDetail(){
       invoice => invoice.orderId === order.id
     );
 
+  const savedMeasure = order.measurement && Aufmass.forEditor(order.measurement);
+  const measureSummary = savedMeasure && Aufmass.calculate(savedMeasure.lines,savedMeasure.waste);
+
   const progress = {
     "Geplant":20,
     "In Arbeit":55,
@@ -1978,9 +1995,9 @@ function renderOrderDetail(){
 
         <small>
           ${
-            order.measurement
-            ? "gespeichert"
-            : "noch offen"
+            measureSummary && !measureSummary.error
+            ? "Netto " + areaText(measureSummary.net)
+            : savedMeasure ? "Maße prüfen" : "noch offen"
           }
         </small>
 
@@ -2094,74 +2111,176 @@ function prepareReport(orderId){
   reportOrder.value = String(orderId);
 }
 
-function saveMeasurement(){
-  const order =
-    data.orders.find(
-      item => item.id === currentOrderId
-    );
+const measureEditor = document.getElementById("measureForm");
+const measureRows = document.getElementById("measureLines");
+const areaFormat = new Intl.NumberFormat("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
+const areaText = n => areaFormat.format(n) + " m²";
+let measureRowId = 0;
+let renderedMeasurementOrder = null;
+let measurementDirty = false;
 
-  if(!order){
-    return;
-  }
+function canLeaveMeasurement(){
+  return !measurementDirty || !measureEditor.closest(".screen").classList.contains("active") ||
+    confirm("Aufmaß verlassen, ohne die Änderungen zu speichern?");
+}
 
-  const length = readNumber(measureLength, Number.MIN_VALUE);
-  const width = readNumber(measureWidth, Number.MIN_VALUE);
-  const deduct = readNumber(measureDeduct, 0, 0);
-  const grossArea = length * width;
-  if(!Number.isFinite(grossArea) || grossArea <= 0 ||
-     !Number.isFinite(deduct) || deduct > grossArea + 1e-9){
-    alert("Bitte positive Maße eingeben. Abzüge dürfen nicht größer als die Gesamtfläche sein.");
-    return;
-  }
+function measureField(text,input){
+  const label = document.createElement("label");
+  label.append(text,input);
+  return label;
+}
 
-  order.measurement = {
-    length:length,
-    width:width,
-    deduct:deduct,
-    area:Math.max(0,length * width - deduct),
-    notes:measureNotes.value
+function readMeasureLine(row){
+  const size = Object.fromEntries([...row.querySelectorAll("[data-dimension]")].map(input =>
+    [input.dataset.dimension,Aufmass.parseDecimal(input.value)]));
+  return {
+    kind:row.dataset.kind,
+    shape:row.querySelector(".measure-shape").value,
+    label:row.querySelector(".measure-name").value.trim(),
+    size
   };
+}
 
+function addMeasureLine(line,focus = false){
+  const key = ++measureRowId;
+  const row = document.createElement("fieldset");
+  const isCutout = line.kind === "deduct";
+  const kindName = isCutout ? "Ausschnitt / Abzug" : "Teilfläche";
+  row.className = "measure-line";
+  row.dataset.kind = line.kind;
+  row.innerHTML = `
+    <legend></legend>
+    <div class="measure-fields">
+      <label>Form<select class="measure-shape"></select></label>
+      <label>Bezeichnung (optional)<input class="measure-name" maxlength="80"></label>
+    </div>
+    <div class="measure-fields measure-dimensions"></div>
+    <div class="measure-line-footer">
+      <span class="measure-line-area"></span>
+      <button class="btn ghost measure-remove" type="button">Entfernen</button>
+    </div>
+  `;
+  const legend = row.querySelector("legend");
+  legend.textContent = kindName;
+  row.querySelector(".measure-remove").setAttribute("aria-label",kindName + " entfernen");
+  const select = row.querySelector("select");
+  for(const [value,spec] of Object.entries(Aufmass.shapes)){
+    select.add(new Option(spec.name,value));
+  }
+  select.value = line.shape;
+  const name = row.querySelector(".measure-name");
+  name.value = line.label;
+  const dimensions = row.querySelector(".measure-dimensions");
+  function paintDimensions(size){
+    dimensions.replaceChildren();
+    for(const [dimension,caption] of Aufmass.shapes[select.value].dimensions){
+      const field = document.createElement("input");
+      field.type = "text";
+      field.inputMode = "decimal";
+      field.autocomplete = "off";
+      field.placeholder = "z. B. 2,50";
+      field.dataset.dimension = dimension;
+      field.id = "measure-" + key + "-" + dimension;
+      field.value = size[dimension] ?? "";
+      dimensions.append(measureField(caption + (select.value === "direct" ? " in m²" : " in m"),field));
+    }
+  }
+  paintDimensions(line.size);
+  select.addEventListener("change",() => {
+    paintDimensions({});
+    measurementDirty = true;
+    updateMeasurePreview();
+  });
+  row.querySelector(".measure-remove").addEventListener("click",() => {
+    row.remove();
+    measurementDirty = true;
+    updateMeasurePreview();
+    (isCutout ? addMeasureCutout : addMeasureArea).focus();
+  });
+  measureRows.append(row);
+  if(focus){
+    measurementDirty = true;
+    updateMeasurePreview();
+    select.focus();
+  }
+}
+
+function updateMeasurePreview(){
+  const rows = [...measureRows.children];
+  const lines = rows.map(readMeasureLine);
+  for(const [index,line] of lines.entries()){
+    const area = Aufmass.lineArea(line);
+    rows[index].querySelector(".measure-line-area").textContent =
+      Number.isFinite(area) ? areaText(area) : "Noch nicht berechnet";
+  }
+  const waste = measureWaste.value.trim() ? Aufmass.parseDecimal(measureWaste.value) : 0;
+  const result = Aufmass.calculate(lines,waste);
+  measureTotals.hidden = Boolean(result.error);
+  const messages = {
+    dimensions:`Position ${(result.index ?? 0) + 1}: Bitte alle Maße größer als null eingeben.`,
+    missing:"Bitte mindestens eine Teilfläche hinzufügen.",
+    deductions:"Die Ausschnitte sind zusammen größer als die Fläche vor Abzug.",
+    waste:"Bitte einen Verschnitt zwischen 0 und 100 % eingeben.",
+    overflow:"Die eingegebenen Werte sind zu groß."
+  };
+  measureHint.textContent = result.error
+    ? messages[result.error]
+    : (measurementDirty ? "Berechnet · noch nicht gespeichert" : "Aufmaß gespeichert");
+  if(!result.error){
+    measureGross.textContent = areaText(result.gross);
+    measureDeductions.textContent = areaText(result.deductions);
+    measureNet.textContent = areaText(result.net);
+    measureMaterial.textContent = areaText(result.material);
+  }
+  return {lines,waste,result,rows};
+}
+
+function saveMeasurement(event){
+  event.preventDefault();
+  const order = data.orders.find(item => item.id === currentOrderId);
+  if(!order) return;
+  const {lines,waste,result,rows} = updateMeasurePreview();
+  if(result.error){
+    if(result.error === "dimensions"){
+      const row = rows[result.index];
+      const invalid = [...row.querySelectorAll("[data-dimension]")]
+        .find(input => !(Aufmass.parseDecimal(input.value) > 0));
+      (invalid ?? row.querySelector("[data-dimension]"))?.focus();
+    }else if(result.error === "waste") measureWaste.focus();
+    else if(result.error === "missing") addMeasureArea.focus();
+    alert(measureHint.textContent);
+    return;
+  }
+
+  order.measurement = {version:2,lines,waste,notes:measureNotes.value};
   if(!saveData()) return;
-
+  measurementDirty = false;
+  updateMeasurePreview();
   alert("Aufmaß gespeichert.");
 }
 
 function renderMeasurement(){
-  const order =
-    data.orders.find(
-      item => item.id === currentOrderId
-    );
-
-  if(!order){
-    return;
-  }
-
-  const measurement =
-    order.measurement || {};
-
-  measureLength.value =
-    measurement.length || "";
-
-  measureWidth.value =
-    measurement.width || "";
-
-  measureDeduct.value =
-    measurement.deduct || 0;
-
-  measureNotes.value =
-    measurement.notes || "";
-
-  measureResult.innerHTML =
-    measurement.area !== undefined
-    ? `
-      Nettofläche:
-      <strong>
-        ${Number(measurement.area).toFixed(2)} m²
-      </strong>
-    `
-    : "Noch kein Aufmaß gespeichert.";
+  const order = data.orders.find(item => item.id === currentOrderId);
+  if(!order || renderedMeasurementOrder === order.id) return;
+  renderedMeasurementOrder = order.id;
+  const sheet = Aufmass.forEditor(order.measurement);
+  measurementDirty = false;
+  measureRows.replaceChildren();
+  sheet.lines.forEach(line => addMeasureLine(line));
+  measureWaste.value = sheet.waste;
+  measureNotes.value = sheet.notes ?? "";
+  updateMeasurePreview();
 }
+
+measureEditor.addEventListener("submit",saveMeasurement);
+measureEditor.addEventListener("input",event => {
+  // Select changes rebuild dimension fields in their own change handler.
+  if(event.target.matches("select")) return;
+  measurementDirty = true;
+  updateMeasurePreview();
+});
+addMeasureArea.addEventListener("click",() => addMeasureLine(Aufmass.blank("add"),true));
+addMeasureCutout.addEventListener("click",() => addMeasureLine(Aufmass.blank("deduct"),true));
 
 async function addPhotos(event){
   const input = event.target;
@@ -3211,12 +3330,10 @@ function renderEverything(){
   nextInvoiceNumber.value =
     data.settings.nextInvoiceNumber;
 
-  if(
-    document
-      .getElementById("order-measure")
-      .classList.contains("active")
-  ){
+  if(document.getElementById("order-measure").classList.contains("active")){
     renderMeasurement();
+  }else{
+    renderedMeasurementOrder = null;
   }
 
   if(

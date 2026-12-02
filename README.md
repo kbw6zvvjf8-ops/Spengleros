@@ -13,7 +13,7 @@ Danach `http://localhost:8765/` im Browser öffnen. Lokale Tests nicht mit echte
 ## Daten und Grenzen
 
 - Daten liegen im Browserprofil auf der jeweiligen Adresse, nicht in der Cloud. Regelmäßig eine JSON-Sicherung unter **Start → Rechnungen → Mein Betrieb → Datensicherung** exportieren. Ein bestätigter Import ersetzt den lokalen Bestand.
-- Das Baustellen-Aufmaß rechnet aktuell rechteckige Flächen mit einem Gesamtabzug. Es ist kein allgemeiner Flächenrechner.
+- **Aufträge → Baustelle → Aufmaß:** Rechtecke, Dreiecke und Trapeze als Teilflächen oder Ausschnitte erfassen, alternativ bekannte m² direkt eintragen. Komma oder Punkt als Dezimaltrennzeichen. Der geschätzte Materialbedarf ist die Nettofläche plus gewählter Verschnitt, keine Zuschnittplanung. Alte Einzelaufmaße werden beim Öffnen angezeigt und erst beim Speichern ins neue Format übernommen. Ein Backup mit neuen Aufmaßen benötigt diese oder eine neuere App-Version.
 - Spracheingabe ist eine Demo; ein ausgewähltes Lieferantendokument wird nicht automatisch ausgelesen.
 - Die Entwässerungsfunktion berechnet nur die Fläche je Ablauf, keine Dimension.
 - Die Rechnungsansicht ist ein Prototyp mit festem Umsatzsteuersatz von 19 %. Sie ist keine vollständige Rechnungs- oder Buchhaltungslösung.
@@ -22,3 +22,5 @@ Danach `http://localhost:8765/` im Browser öffnen. Lokale Tests nicht mit echte
 ## Oberflächentest
 
 In einem Node-Arbeitsverzeichnis Playwright installieren (`npm install --no-save playwright`, danach `npx playwright install chromium`). Die App wie oben starten und danach `node tests/smoke.cjs` im Projektordner ausführen. Für Desktop `DESKTOP=1 node tests/smoke.cjs`. Der Test verwendet ein frisches Browserprofil und erfundene Daten.
+
+Rechenlogik separat testen: `node --test tests/aufmass.test.cjs`.
