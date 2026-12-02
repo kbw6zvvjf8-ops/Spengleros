@@ -520,6 +520,14 @@ nav button.active{
   .app{max-width:760px}
   nav{width:min(760px,100%)}
 }
+
+.stock-flag{display:flex;align-items:center;gap:8px;margin:12px 0}
+.stock-flag input{width:auto;margin:0}
+.stock-item-heading{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.stock-item-heading strong{overflow-wrap:anywhere}
+#stockBookingCard,#stockArticleCard{scroll-margin-top:125px}
+#stock input,#stock select{font-size:16px}
+#stockHistory .item{overflow-wrap:anywhere}
 </style>
 </head>
 
@@ -605,6 +613,12 @@ nav button.active{
         <span>🧾</span>
         <strong>Rechnungen</strong>
         <small>Mein Betrieb &amp; Datensicherung</small>
+      </button>
+
+      <button type="button" class="menu-card" onclick="openWarehouse()">
+        <span>📦</span>
+        <strong>Lager</strong>
+        <small id="homeStockSummary">Bestand und Bewegungen</small>
       </button>
 
     </div>
@@ -1004,6 +1018,82 @@ nav button.active{
 
 </section>
 
+<section id="stock" class="screen">
+
+  <div class="card">
+    <h3>Lagerbestand</h3>
+    <p id="stockSummary" class="note"></p>
+    <label for="stockSearch">Artikel suchen</label>
+    <input id="stockSearch" placeholder="Name, Artikelnummer oder Einheit">
+    <label class="stock-flag"><input type="checkbox" id="stockLowOnly"> Nur Nachbestellbedarf</label>
+    <div id="stockItems"></div>
+  </div>
+
+  <div class="card" id="stockBookingCard">
+    <h3>Bewegung buchen</h3>
+    <form id="stockMovementForm">
+      <label for="stockMovementItem">Artikel</label>
+      <select id="stockMovementItem" required></select>
+      <p class="note" id="stockAvailable" aria-live="polite"></p>
+      <div class="row">
+        <div><label for="stockDirection">Bewegung</label>
+          <select id="stockDirection">
+            <option value="out">Ausgang / Verbrauch</option>
+            <option value="in">Eingang / Rückgabe</option>
+          </select>
+        </div>
+        <div><label for="stockAmount">Menge</label>
+          <input id="stockAmount" inputmode="decimal" placeholder="z. B. 2,5" required>
+        </div>
+      </div>
+      <label for="stockOrder">Baustelle (optional)</label>
+      <select id="stockOrder"></select>
+      <label for="stockNote">Grund oder Belegnummer (optional)</label>
+      <input id="stockNote" maxlength="180" placeholder="z. B. Lieferung, Verbrauch oder Korrektur">
+      <button id="stockBook" type="submit" class="btn">Bewegung buchen</button>
+    </form>
+    <p class="note">Rapporte und Rechnungen buchen kein Material automatisch ab.</p>
+  </div>
+
+  <div class="card" id="stockArticleCard">
+    <h3 id="stockArticleTitle">Artikel anlegen</h3>
+    <form id="stockArticleForm">
+      <label for="stockName">Bezeichnung</label>
+      <input id="stockName" maxlength="100" placeholder="z. B. Zinkrinne 333" required>
+      <div class="row">
+        <div><label for="stockCode">Artikelnr. (optional)</label>
+          <input id="stockCode" maxlength="40">
+        </div>
+        <div><label for="stockUnit">Einheit</label>
+          <input id="stockUnit" maxlength="20" placeholder="z. B. m, m², kg oder Stk." required>
+        </div>
+      </div>
+      <div class="row">
+        <div><label for="stockMinimum">Mindestbestand</label>
+          <input id="stockMinimum" inputmode="decimal" value="0">
+        </div>
+        <div id="stockOpeningField"><label for="stockOpening">Anfangsbestand</label>
+          <input id="stockOpening" inputmode="decimal" value="0">
+        </div>
+      </div>
+      <div class="btnrow">
+        <button id="stockSaveArticle" type="submit" class="btn">Artikel speichern</button>
+        <button id="stockCancelEdit" type="button" class="btn ghost" hidden>Bearbeitung abbrechen</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Buchungsverlauf</h3>
+    <label for="stockHistoryFilter">Artikel filtern</label>
+    <select id="stockHistoryFilter"></select>
+    <div id="stockHistory"></div>
+    <button id="stockMore" class="btn secondary" type="button" hidden>Weitere Buchungen anzeigen</button>
+    <p class="note">Falsch gebucht? Erfasse eine Gegenbuchung mit dem Grund „Korrektur“, damit der Verlauf erhalten bleibt.</p>
+  </div>
+
+</section>
+
 <section id="invoices" class="screen">
 
   <div class="tabs">
@@ -1356,6 +1446,8 @@ nav button.active{
 </div>
 
 <script src="aufmass.js"></script>
+<script src="lager.js"></script>
+<script src="lager-ui.js"></script>
 <script>
 const defaultData = {
   customers: [],
@@ -1363,6 +1455,7 @@ const defaultData = {
   reports: [],
   invoices: [],
   materialCatalog: [],
+  stock: Lager.empty(),
 
   settings: {
     companyName: "Mein Spenglerbetrieb",
@@ -1454,7 +1547,9 @@ function validateBackup(value){
     new Set(catalog.map(item => item.id)).size !== catalog.length){
     throw new Error("Ungültige Materialvorlagen");
   }
-  return {...value,settings,materialCatalog:catalog};
+  const stock = value.stock === undefined ? Lager.empty() : value.stock;
+  if(!Lager.valid(stock)) throw new Error("Ungültige Lagerdaten");
+  return {...value,settings,materialCatalog:catalog,stock};
 }
 
 try{
@@ -1802,6 +1897,10 @@ function deleteOrder(id){
     alert("Aufträge mit Rapporten oder Rechnungen können nicht gelöscht werden.");
     return;
   }
+  if(data.stock.movements.some(movement => movement.orderId === id)){
+    alert("Aufträge mit Lagerbuchungen können nicht gelöscht werden. Die Zuordnung bleibt im Verlauf erhalten.");
+    return;
+  }
   if(!confirm("Diesen Auftrag mitsamt Aufmaß, Fotos und Checkliste endgültig löschen?")){
     return;
   }
@@ -2087,7 +2186,15 @@ function renderOrderDetail(){
 
       </div>
 
+      <button type="button" class="menu-card" onclick="openStockForOrder(${order.id})">
+        <span>📦</span>
+        <strong>Material buchen</strong>
+        <small>${orderStockSummary(order.id)}</small>
+      </button>
+
     </div>
+
+    ${orderStockHistory(order.id)}
 
     <h2 class="section-title">
       Rapporte
@@ -3368,11 +3475,12 @@ function importData(event){
       alert("Ungültige SpenglerOS-Sicherung. Die bisherigen Daten bleiben unverändert.");
       return;
     }
-    const entries = `${candidate.customers.length} Kunden, ${candidate.orders.length} Aufträge, ${candidate.reports.length} Rapporte, ${candidate.invoices.length} Rechnungen`;
+    const entries = `${candidate.customers.length} Kunden, ${candidate.orders.length} Aufträge, ${candidate.reports.length} Rapporte, ${candidate.invoices.length} Rechnungen und ${candidate.stock.items.length} Lagerartikel`;
     if(!confirm(`Sicherung mit ${entries} einspielen? Der aktuelle Datenbestand wird ersetzt. Ungespeicherte Eingaben gehen verloren.`)) return;
     if(!saveData(candidate,true)) return;
     currentOrderId = currentCustomerId = currentInvoiceId = null;
     fillReportForm();
+    resetStockInputs();
     rootNav("home",0,"SpenglerOS","Einmal dokumentieren – alles automatisch erledigen");
     alert("Daten importiert.");
   };
@@ -3506,6 +3614,10 @@ function renderEverything(){
   renderOrders();
   renderReportControls();
   renderMaterialCatalog();
+  renderStock();
+  homeStockSummary.textContent = data.stock.items.length
+    ? `${data.stock.items.length} Artikel · ${stockReorderCount()} nachbestellen`
+    : "Bestand und Bewegungen";
   renderInvoices();
   renderCustomerDetail();
   renderOrderDetail();
@@ -3560,6 +3672,7 @@ document.querySelector("#report").addEventListener("input",event => {
   if(!event.target.matches("#customMarkup")) paintReportStatus();
 });
 fillReportForm();
+initStock();
 if(storageLocked){
   alert("Die gespeicherten Daten konnten nicht geladen werden. Es wurde nichts überschrieben. In der Datensicherung kannst du die Originaldaten exportieren oder eine gültige Sicherung einspielen.");
 }

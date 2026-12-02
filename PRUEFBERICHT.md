@@ -30,4 +30,11 @@ Chromium mit Mobil- und Desktop-Ansicht: Start und Navigation, Kunden, zwei Auft
 - **Datensicherung:** Bestätigung zeigt den Inhalt der Sicherung. Ein veralteter Tab kann neuere Daten nicht über den normalen Speichervorgang überschreiben. Es gibt weiterhin keine Cloud-Synchronisierung.
 - **Rechner:** Unsinnige Eingaben werden abgefangen, Zahlen deutsch formatiert; Entwässerungsverteilung und Stehfalz-Näherung nicht als Ausführungsbemessung ausgeben.
 
-Browserregression auf Mobil- und Desktop-Ansicht mit Testdaten. Kein Test auf einem echten iPhone. Nicht Bestandteil dieses Entwurfs: Anmeldung, Mehrgerätebetrieb, Bestandslager, Personalverwaltung, Belegerkennung oder produktive Buchhaltung.
+Browserregression auf Mobil- und Desktop-Ansicht mit Testdaten. Kein Test auf einem echten iPhone. Nicht Bestandteil dieses Entwurfs: Anmeldung, Mehrgerätebetrieb, Personalverwaltung, Belegerkennung oder produktive Buchhaltung.
+
+## Lagerverwaltung
+
+- Artikel mit Name, Einheit, optionaler Artikelnummer, Mindest- und Anfangsbestand. Bestand aus chronologischen Ein- und Ausgängen, keine Negativbestände. Dezimalmengen werden intern exakt in Tausendsteln geführt.
+- Artikel lassen sich suchen und nach Nachbestellbedarf filtern. Buchungen können einer Baustelle zugeordnet werden und stehen im Verlauf sowie im jeweiligen Auftrag. Fehler korrigiert man mit einer Gegenbuchung; historische Einträge bleiben stehen.
+- Exporte enthalten Artikel und Bewegungen, alte Backups öffnen mit leerem Lager, fehlerhafte Bewegungsfolgen werden beim Import abgewiesen.
+- Bestand ist weiterhin browserlokal. Keine automatische Abbuchung bei Rapport oder Rechnung und keine Bestellungen beim Lieferanten.
