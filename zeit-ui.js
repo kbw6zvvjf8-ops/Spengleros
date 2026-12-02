@@ -32,10 +32,38 @@ function renderTeam(){
   renderTeamWeek();
 }
 
+function teamEntriesForWeek(week){
+  const employeeId = Number(teamFilter.value);
+  return data.staff.entries.filter(entry => entry.date >= week.start && entry.date <= week.end &&
+    (!employeeId || entry.employeeId === employeeId));
+}
+
+function exportTeamWeek(){
+  const week = Zeit.week(teamWeek.value);
+  if(!week) return;
+  const billed = billedTimeIndex();
+  const rows = teamEntriesForWeek(week).slice().sort((a,b) => a.date.localeCompare(b.date)||a.id-b.id).map(entry => {
+    const invoice = billed.get(entry.id);
+    return [entry.date,timePerson(entry.employeeId)?.name,
+      data.orders.find(order => order.id === entry.orderId)?.title ?? entry.orderTitle,
+      entry.minutes,invoice ? "Abgerechnet" : "Offen",invoice?.number,entry.note];
+  });
+  if(!rows.length) return;
+  const url = URL.createObjectURL(new Blob([ZeitRapport.csv(rows)],{type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `spengleros-zeiten-${week.start}.csv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
 function renderTeamWeek(){
   const week = Zeit.week(teamWeek.value);
   const selected = Number(teamFilter.value);
   if(!week){
+    teamExportWeek.disabled = true;
     teamWeekLabel.textContent = "Bitte ein gültiges Datum wählen.";
     teamSummary.replaceChildren();
     teamEntries.replaceChildren();
@@ -43,8 +71,8 @@ function renderTeamWeek(){
   }
   teamWeekLabel.textContent = `${timeDate(week.start)} bis ${timeDate(week.end)} · Montag bis Sonntag`;
   const staff = data.staff;
-  const weekEntries = staff.entries.filter(entry => entry.date >= week.start && entry.date <= week.end &&
-    (!selected || entry.employeeId === selected));
+  const weekEntries = teamEntriesForWeek(week);
+  teamExportWeek.disabled = !weekEntries.length;
   const totals = new Map();
   for(const entry of weekEntries) totals.set(entry.employeeId,(totals.get(entry.employeeId) ?? 0)+entry.minutes);
   const people = staff.employees.filter(person => !selected || selected === person.id);
@@ -54,16 +82,18 @@ function renderTeamWeek(){
     return `<div class="item team-week-row"><strong>${esc(person.name)} · ${Zeit.format(total)} erfasst</strong>
       ${delta === null ? "" : `<p>Aktuelles Soll: ${Zeit.format(person.target)} · Differenz: ${delta > 0 ? "+" : ""}${Zeit.format(delta)}</p>`}</div>`;
   }).join("");
+  const billed = billedTimeIndex();
   teamEntries.innerHTML = weekEntries.length ? weekEntries.slice().sort((a,b) => b.date.localeCompare(a.date)||b.id-a.id).map(entry => {
     const person = timePerson(entry.employeeId);
     return `<div class="item">
       <strong>${timeDate(entry.date)} · ${esc(person.name)} · ${Zeit.format(entry.minutes)}</strong>
       <p>${esc(data.orders.find(order => order.id === entry.orderId)?.title ?? entry.orderTitle)}</p>
       ${entry.note ? `<p class="note">${esc(entry.note)}</p>` : ""}
+      ${billed.has(entry.id) ? `<span class="badge ok">Abgerechnet · Rechnung ${billed.get(entry.id).number}</span>` : `
       <div class="btnrow">
         <button class="btn secondary" type="button" onclick="editTimeEntry(${entry.id})">Korrigieren</button>
         <button class="btn ghost" type="button" onclick="removeTimeEntry(${entry.id})">Löschen</button>
-      </div>
+      </div>`}
     </div>`;
   }).join("") : '<p class="note">Keine Zeiteinträge für diese Auswahl.</p>';
 }
@@ -118,7 +148,7 @@ function resetTimeEntry(){
 
 function editTimeEntry(id){
   const entry = data.staff.entries.find(e => e.id === id);
-  if(!entry) return;
+  if(!entry || billedTimeIndex().has(id)) return;
   if(!data.orders.some(order => order.id === entry.orderId)){
     alert("Die verknüpfte Baustelle ist nicht mehr vorhanden.");
     return;
@@ -139,7 +169,10 @@ function editTimeEntry(id){
 function saveTimeEntry(event){
   event.preventDefault();
   const previous = data.staff.entries.find(e => e.id === teamEditingEntry);
-  if(teamEditingEntry !== null && !previous) return resetTimeEntry();
+  if(teamEditingEntry !== null && (!previous || billedTimeIndex().has(teamEditingEntry))){
+    alert("Dieser Zeiteintrag kann nicht mehr geändert werden.");
+    return resetTimeEntry();
+  }
   const employee = timePerson(Number(teamPerson.value));
   const order = data.orders.find(item => String(item.id) === teamOrder.value);
   const date = teamDate.value;
@@ -169,7 +202,8 @@ function saveTimeEntry(event){
 }
 
 function removeTimeEntry(id){
-  if(!data.staff.entries.some(e => e.id === id) || !confirm("Diesen Zeiteintrag endgültig löschen?")) return;
+  if(!data.staff.entries.some(e => e.id === id) || billedTimeIndex().has(id) ||
+     !confirm("Diesen Zeiteintrag endgültig löschen?")) return;
   if(!saveData({...data,staff:{...data.staff,entries:data.staff.entries.filter(e => e.id !== id)}})) return;
   if(teamEditingEntry === id) resetTimeEntry();
 }
@@ -222,4 +256,5 @@ function initTeam(){
   teamCancelEntry.addEventListener("click",resetTimeEntry);
   teamWeek.addEventListener("change",renderTeamWeek);
   teamFilter.addEventListener("change",renderTeamWeek);
+  teamExportWeek.addEventListener("click",exportTeamWeek);
 }

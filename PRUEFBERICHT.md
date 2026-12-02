@@ -44,4 +44,11 @@ Browserregression auf Mobil- und Desktop-Ansicht mit Testdaten. Kein Test auf ei
 - Anthrazitfarbene Flächen, orangefarbene Akzente und einheitliche Linien-Icons. Kompakter Schnellzugriff auf dem Handy, sichtbare Tastatur-Fokusmarkierung und helle Rechnungsdruckansicht.
 - Mitarbeiter mit Rolle und optionaler Wochen-Sollzeit. Zeiten minutengenau pro Tag und Baustelle buchen, korrigieren und in der Wochenübersicht filtern. Die letzte Arbeitszeit steht auch in der Baustellenmappe.
 - Getestet in Chromium auf Mobil- und Desktop-Ansicht: 7 Std. 45 Min. erfassen, auf 7 Std. 30 Min. korrigieren, Überbuchung eines Tages abweisen, Daten nach Neuladen behalten. Alte Sicherungen öffnen ohne Zeiteinträge; neue nehmen die Zeitdaten mit.
-- Keine Cloud-Synchronisierung, kein Lohnkonto und keine automatische Übernahme in die Rechnung.
+- Keine Cloud-Synchronisierung, kein Lohnkonto und keine automatische Abrechnung.
+
+## Von der Zeiterfassung zur Rechnung
+
+- Offene Zeiteinträge pro Baustelle sind im Rapport einzeln oder gesammelt auswählbar. Der Entwurf merkt die Auswahl; abgerechnet wird nach Prüfung mit einem gemeinsamen Netto-Stundensatz. Die Rechnung zeigt die Dauer und den Satz, aber keine Personennamen oder internen Zeitnotizen.
+- Abgerechnete Zeiteinträge sind in der Wochenübersicht mit Rechnungsnummer gekennzeichnet und gegen Bearbeitung oder doppelte Übernahme gesperrt. Entwürfe mit nicht mehr verfügbaren Zeiten werden vor dem Abrechnen beanstandet.
+- Die gewählte Woche kann mit oder ohne Personenfilter als UTF-8-CSV exportiert werden. CSV bleibt beim Nutzer, keine Lohnabrechnung und kein DATEV-Format.
+- Browser-Test: 7 Std. 30 Min. zu 72 € netto pro Stunde ergeben 540 € netto; ein zweiter Entwurf mit denselben Zeiten wurde gesperrt. Manueller Rapport, Backup-Kompatibilität und CSV-Ausgabe mitgeprüft.

@@ -530,6 +530,9 @@ nav button.active{
 #stockHistory .item{overflow-wrap:anywhere}
 #teamPersonCard,#teamEntryCard{scroll-margin-top:125px}
 .team-week-row{border-left:3px solid var(--primary)}
+.time-choose{align-items:flex-start}
+.time-choose input{flex:0 0 19px}
+.time-choose small{display:block;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="theme.css">
 </head>
@@ -929,6 +932,17 @@ nav button.active{
     <label for="reportOrder">Auftrag</label>
     <select id="reportOrder"></select>
 
+    <details class="catalog" id="reportTimes" open>
+      <summary>Erfasste Baustellenzeiten übernehmen</summary>
+      <p class="note">Wähle die abzurechnenden Einträge. Es gilt ein gemeinsamer Stundensatz. Namen und interne Notizen erscheinen nicht auf der Rechnung.</p>
+      <div id="reportTimeRows"></div>
+      <div class="btnrow">
+        <button id="reportTimeAll" type="button" class="btn secondary">Alle offenen auswählen</button>
+        <button id="reportTimeClear" type="button" class="btn ghost">Auswahl leeren</button>
+      </div>
+      <p id="reportTimeTotal" class="note" role="status"></p>
+    </details>
+
     <label for="reportText">Ausgeführte Arbeiten</label>
     <textarea id="reportText"
       placeholder="Was wurde auf der Baustelle gemacht?"></textarea>
@@ -1124,6 +1138,7 @@ nav button.active{
       <div><label for="teamFilter">Person filtern</label><select id="teamFilter"></select></div>
     </div>
     <p id="teamWeekLabel" class="note" role="status"></p>
+    <button type="button" class="btn ghost" id="teamExportWeek">Ausgewählte Woche als CSV</button>
     <div id="teamSummary"></div>
     <div id="teamEntries"></div>
   </div>
@@ -1148,7 +1163,7 @@ nav button.active{
         <button id="teamCancelEntry" type="button" class="btn ghost" hidden>Bearbeitung abbrechen</button>
       </div>
     </form>
-    <p class="note">Pausen vorab abziehen. Zeiten werden nicht automatisch in Rapporte oder Rechnungen übernommen.</p>
+    <p class="note">Pausen vorab abziehen. Zeiten lassen sich im Rapport auswählen; es wird nichts automatisch abgerechnet.</p>
   </div>
 
   <div class="card" id="teamPersonCard">
@@ -1527,6 +1542,8 @@ nav button.active{
 <script src="lager-ui.js"></script>
 <script src="zeit.js"></script>
 <script src="zeit-ui.js"></script>
+<script src="zeit-rapport.js"></script>
+<script src="zeit-rapport-ui.js"></script>
 <script>
 const defaultData = {
   customers: [],
@@ -1630,7 +1647,9 @@ function validateBackup(value){
   const stock = value.stock === undefined ? Lager.empty() : value.stock;
   if(!Lager.valid(stock)) throw new Error("Ungültige Lagerdaten");
   const staff = value.staff === undefined ? Zeit.empty() : value.staff;
-  if(!Zeit.valid(staff)) throw new Error("Ungültige Mitarbeiter- oder Zeitdaten");
+  if(!Zeit.valid(staff) || !ZeitRapport.validLinks(value.reports,value.invoices,staff.entries)){
+    throw new Error("Ungültige Mitarbeiter-, Zeit- oder Abrechnungsdaten");
+  }
   return {...value,settings,materialCatalog:catalog,stock,staff};
 }
 
@@ -2309,9 +2328,9 @@ function renderOrderDetail(){
           </p>
 
           <p>
-            ${Number(report.workerCount) || 0} Mitarbeiter
-            ·
-            ${Number(report.hoursEach) || 0} Std.
+            ${report.timeMinutes
+              ? Zeit.format(report.timeMinutes) + " aus Zeiterfassung"
+              : (Number(report.workerCount) || 0) + " Mitarbeiter · " + (Number(report.hoursEach) || 0) + " Std."}
           </p>
           ${isReportDraft(report)
             ? `<button class="btn secondary" onclick="openReportDraft(${report.id})">Entwurf öffnen</button>`
@@ -2876,12 +2895,17 @@ function readReportDraft(){
   const old = data.reports.find(item => item.id === editingReportId);
   const materials = getMaterials().filter(row =>
     row.name || row.quantity !== 0 || row.purchasePrice !== 0);
-  const workerCount = readNumber(workers,0,0);
-  const hoursEach = readNumber(hours,0,0);
+  const workerCount = draftTimeIds.size ? 0 : readNumber(workers,0,0);
+  const hoursEach = draftTimeIds.size ? 0 : readNumber(hours,0,0);
   const rate = readNumber(hourlyRate,0,0);
   const travel = readNumber(travelCost,0,0);
   if(!order){
     alert("Bitte zuerst eine Baustelle auswählen.");
+    return null;
+  }
+  const chosen = chosenReportTimes(order.id);
+  if(chosen.missing){
+    alert("Mindestens ein Zeiteintrag ist nicht mehr verfügbar oder bereits abgerechnet. Bitte die Auswahl erneuern.");
     return null;
   }
   if(old && (!isReportDraft(old) || old.orderId !== order.id)){
@@ -2899,6 +2923,7 @@ function readReportDraft(){
     orderId:order.id,
     text:reportText.value.trim(),
     workerCount,hoursEach,rate,travel,materials,markup,
+    ...(chosen.rows.length ? {timeIds:chosen.rows.map(row => row.id),timeMinutes:chosen.minutes} : {}),
     date:old?.date ?? new Date().toISOString(),
     updated:new Date().toISOString(),
     status:"draft"
@@ -2913,7 +2938,8 @@ function isReportDraft(report){
 function saveReportDraft(){
   const report = readReportDraft();
   if(!report) return;
-  if(!report.text && !report.workerCount && !report.hoursEach && !report.rate && !report.travel && !report.materials.length){
+  if(!report.text && !report.workerCount && !report.hoursEach && !report.timeMinutes &&
+     !report.rate && !report.travel && !report.materials.length){
     alert("Bitte mindestens einen Text, Arbeitszeit oder Material erfassen.");
     return;
   }
@@ -2941,6 +2967,7 @@ function renderReportControls(){
   }).join("") : '<p class="note">Noch keine offenen Rapporte.</p>';
   const current = drafts.find(report => report.id === editingReportId);
   reportOrder.disabled = Boolean(current);
+  renderReportTimes();
   reportEditorTitle.textContent = current ? "Rapport bearbeiten" : "Neuer Rapport";
   reportDraftStatus.textContent = current
     ? (reportDirty ? "Entwurf · ungespeicherte Änderungen" : "Entwurf gespeichert")
@@ -2955,6 +2982,7 @@ function paintReportStatus(){
 function fillReportForm(report = null,orderId = ""){
   editingReportId = report?.id ?? null;
   reportOrder.value = String(report?.orderId ?? orderId);
+  draftTimeIds = new Set(report?.timeIds ?? []);
   reportText.value = report?.text ?? "";
   workers.value = report?.workerCount || "";
   hours.value = report?.hoursEach || "";
@@ -3009,13 +3037,15 @@ function createInvoice(){
     alert("Die ausgewählte Baustelle hat keinen gespeicherten Kunden.");
     return;
   }
-  if((report.hoursEach > 0 && (report.workerCount === 0 || report.rate === 0)) ||
+  if((report.timeMinutes && report.rate <= 0) ||
+     (report.hoursEach > 0 && (report.workerCount === 0 || report.rate === 0)) ||
      report.materials.some(item => item.quantity === 0 || !item.name.trim() || item.purchasePrice === 0)){
     alert("Vor dem Abrechnen bitte Arbeitszeit und Materialpositionen vollständig eingeben.");
     return;
   }
   const {workerCount,hoursEach,rate,travel,materials,markup:reportMarkup} = report;
-  const laborCents = cents(workerCount * hoursEach * rate);
+  const laborHours = report.timeMinutes ? report.timeMinutes / 60 : workerCount * hoursEach;
+  const laborCents = cents(laborHours * rate);
   const purchaseCents = materials.reduce((sum,row) => sum + cents(row.quantity * row.purchasePrice),0);
   const materialCents = materials.reduce((sum,row) => sum + saleCents(row,reportMarkup),0);
   const travelCents = cents(travel);
@@ -3032,13 +3062,15 @@ function createInvoice(){
     return;
   }
   const gross = (netCents + vatCents) / 100;
-  if(!confirm(`Rechnung ${number} für „${order.title}“ über ${euro(gross)} brutto erstellen?`)) return;
+  const timeConfirm = report.timeMinutes ? ` Darin: ${Zeit.format(report.timeMinutes)} zum Satz von ${euro(rate)} netto je Stunde.` : "";
+  if(!confirm(`Rechnung ${number} für „${order.title}“ über ${euro(gross)} brutto erstellen?${timeConfirm}`)) return;
   report.status = "billed";
 
   const invoice = {
     id:nextRecordId(data.invoices),number,
     orderId:order.id,reportId:report.id,
     labor:laborCents / 100,
+    ...(report.timeMinutes ? {timeMinutes:report.timeMinutes,timeRate:rate} : {}),
     materialPurchase:purchaseCents / 100,
     materialSale:materialCents / 100,
     travel:travelCents / 100,
@@ -3380,7 +3412,9 @@ function renderInvoiceDetail(){
         </tr>
 
         <tr>
-          <td>Arbeitszeit</td>
+          <td>Arbeitszeit${invoice.timeMinutes && Number.isFinite(invoice.timeRate)
+            ? `<br><span class="note">${Zeit.format(invoice.timeMinutes)} × ${euro(invoice.timeRate)} je Stunde</span>`
+            : ""}</td>
           <td>${euro(invoice.labor)}</td>
         </tr>
 
@@ -3770,6 +3804,7 @@ function renderEverything(){
 document.querySelector("#report").addEventListener("input",event => {
   if(!event.target.matches("#customMarkup")) paintReportStatus();
 });
+initReportTimes();
 fillReportForm();
 initStock();
 initTeam();
