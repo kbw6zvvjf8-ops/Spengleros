@@ -1283,6 +1283,33 @@ nav button.active{
 
     </div>
 
+<div class="card" id="cloudPanel">
+  <h3>Cloud-Abgleich</h3>
+  <p id="syncDisabled" class="note">Noch nicht eingerichtet. Deine Daten bleiben in diesem Browser.</p>
+  <div id="syncEnabled" hidden>
+    <p class="note">Für Handy und Rechner dasselbe Konto verwenden. Der Abgleich erfolgt nur auf Knopfdruck, nicht automatisch. Unterschiedliche Stände werden nicht zusammengeführt.</p>
+    <form id="syncLogin">
+      <label for="syncEmail">E-Mail des Cloud-Kontos</label>
+      <input id="syncEmail" type="email" autocomplete="email" maxlength="200" required>
+      <button id="syncSend" type="button" class="btn secondary">Anmeldecode anfordern</button>
+      <label for="syncCode">Anmeldecode</label>
+      <input id="syncCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
+      <button type="submit" class="btn">Anmelden</button>
+    </form>
+    <div id="syncActions" hidden>
+      <p class="note">Angemeldet als <strong id="syncIdentity"></strong></p>
+      <div class="btnrow">
+        <button id="syncCheck" type="button" class="btn secondary">Cloud-Stand prüfen</button>
+        <button id="syncBackup" type="button" class="btn ghost">Dieses Gerät als Datei sichern</button>
+        <button id="syncPush" type="button" class="btn">In die Cloud speichern</button>
+        <button id="syncPull" type="button" class="btn secondary">Aus der Cloud laden</button>
+        <button id="syncLogout" type="button" class="btn ghost">Abmelden</button>
+      </div>
+    </div>
+    <p id="syncStatus" class="result" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
   </div>
 
 </section>
@@ -1544,6 +1571,9 @@ nav button.active{
 <script src="zeit-ui.js"></script>
 <script src="zeit-rapport.js"></script>
 <script src="zeit-rapport-ui.js"></script>
+<script src="cloud-config.js"></script>
+<script src="cloud-sync.js"></script>
+<script src="cloud-ui.js"></script>
 <script>
 const defaultData = {
   customers: [],
@@ -3587,6 +3617,18 @@ function exportData(){
   setTimeout(() => URL.revokeObjectURL(url),1000);
 }
 
+function resetReplacementEditors(){
+  currentOrderId = currentCustomerId = currentInvoiceId = null;
+  fillReportForm();
+  resetStockInputs();
+  resetTeamInputs();
+  measurementDirty = false;
+  renderedMeasurementOrder = null;
+  for(const field of [customerName,customerAddress,customerPhone,customerEmail,orderTitle,orderAddress,orderDescription]){
+    field.value = "";
+  }
+}
+
 function importData(event){
   const input = event.target;
   const file = input.files[0];
@@ -3606,10 +3648,8 @@ function importData(event){
     const entries = `${candidate.customers.length} Kunden, ${candidate.orders.length} Aufträge, ${candidate.reports.length} Rapporte, ${candidate.invoices.length} Rechnungen, ${candidate.stock.items.length} Lagerartikel und ${candidate.staff.entries.length} Zeiteinträge`;
     if(!confirm(`Sicherung mit ${entries} einspielen? Der aktuelle Datenbestand wird ersetzt. Ungespeicherte Eingaben gehen verloren.`)) return;
     if(!saveData(candidate,true)) return;
-    currentOrderId = currentCustomerId = currentInvoiceId = null;
-    fillReportForm();
-    resetStockInputs();
-    resetTeamInputs();
+    resetReplacementEditors();
+    clearCloudBaselines();
     rootNav("home",0,"SpenglerOS","Baustellen, Material und Zeiten im Blick");
     alert("Daten importiert.");
   };
@@ -3630,6 +3670,7 @@ function deleteAllData(){
       return;
     }
     localStorage.removeItem(STORAGE_KEY);
+    clearCloudBaselines();
   }catch{
     alert("Die Daten konnten nicht gelöscht werden.");
     return;
@@ -3808,6 +3849,7 @@ initReportTimes();
 fillReportForm();
 initStock();
 initTeam();
+initCloud();
 if(storageLocked){
   alert("Die gespeicherten Daten konnten nicht geladen werden. Es wurde nichts überschrieben. In der Datensicherung kannst du die Originaldaten exportieren oder eine gültige Sicherung einspielen.");
 }

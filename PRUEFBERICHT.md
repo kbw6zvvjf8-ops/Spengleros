@@ -52,3 +52,10 @@ Browserregression auf Mobil- und Desktop-Ansicht mit Testdaten. Kein Test auf ei
 - Abgerechnete Zeiteinträge sind in der Wochenübersicht mit Rechnungsnummer gekennzeichnet und gegen Bearbeitung oder doppelte Übernahme gesperrt. Entwürfe mit nicht mehr verfügbaren Zeiten werden vor dem Abrechnen beanstandet.
 - Die gewählte Woche kann mit oder ohne Personenfilter als UTF-8-CSV exportiert werden. CSV bleibt beim Nutzer, keine Lohnabrechnung und kein DATEV-Format.
 - Browser-Test: 7 Std. 30 Min. zu 72 € netto pro Stunde ergeben 540 € netto; ein zweiter Entwurf mit denselben Zeiten wurde gesperrt. Manueller Rapport, Backup-Kompatibilität und CSV-Ausgabe mitgeprüft.
+
+## Optionaler Cloud-Abgleich
+
+- Manuelles Speichern/Laden pro Konto. Der Browser muss die aktuelle Cloud-Version zuvor geladen haben. Die Datenbank prüft die Versionsnummer erneut beim Schreiben und weist konkurrierende Schreibvorgänge ab. Ersatz eines bestehenden lokalen Stands erst nach angestoßenem JSON-Download und ausdrücklicher Bestätigung.
+- Konten sind in der Datenbank getrennt. Nur ein öffentlicher Projektschlüssel wird im Browser verwendet; kein Server-Schlüssel und keine dauerhafte Anmeldung im lokalen Speicher.
+- Getestet: zwei simulierte Geräte im Browser, beschädigter Snapshot, Download vor Ersatz, konkurrierende Cloud-Änderung, Sperre für veralteten Stand und normaler lokaler App-Ablauf weiter funktionsfähig. SQL-Migration lokal mit PostgreSQL/PGlite einschließlich Rollen, Kontentrennung und Versionskonflikten ausgeführt.
+- Gehostete Anmeldung und E-Mail-Versand noch nicht live verifiziert. Die Vorschau ist ohne echte Backend-Konfiguration. Kein Teamzugriff, kein automatisches Zusammenführen, keine Cloud-Rückrollhistorie.
