@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f5b66">
+<meta name="theme-color" content="#26272d">
 <title>SpenglerOS</title>
 
 <style>
@@ -158,6 +158,8 @@ main{
   box-shadow:var(--shadow);
   cursor:pointer;
 }
+
+button.menu-card{font:inherit;text-align:left;width:100%;}
 
 .menu-card span{
   display:block;
@@ -475,19 +477,79 @@ nav button.active{
     display:none!important;
   }
 
-  #invoice-detail{
+  #invoice-detail.active{
     display:block!important;
   }
+  #storageNotice{display:none!important}
+  tr{break-inside:avoid}
+  table{width:100%}
 
   .card{
     box-shadow:none;
     border:0;
   }
 }
+
+.measure-line{min-width:0;margin:0 0 12px;padding:8px 11px 11px;border:1px solid var(--border);border-radius:12px}
+.measure-line legend{padding:0 5px;font-weight:800;color:var(--dark)}
+.measure-line[data-kind="deduct"] legend{color:#8e3535}
+.measure-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 9px}
+.measure-fields label{min-width:0}
+.measure-fields input,.measure-fields select{display:block;margin-top:5px;font-size:16px}
+#measureWaste,#measureNotes{font-size:16px}
+.measure-line-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
+.measure-line-footer span{font-size:13px;font-weight:750}
+.measure-remove{width:auto;margin:0}
+.measure-actions{margin-bottom:14px}
+#measureHint{margin:0 0 9px;font-size:13px}
+#measureTotals{margin:0 0 10px}
+#measureTotals div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 0}
+#measureTotals dd{margin:0;font-weight:800;text-align:right;white-space:nowrap}
+#measureNet,#measureMaterial{font-size:1.07rem}
+
+
+:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+#reportEditorTitle{scroll-margin-top:135px}
+#orderFilter,#invoiceFilter{margin-bottom:12px}
+.catalog{margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:11px}
+.catalog summary{cursor:pointer;font-weight:800}
+#photoGrid .photo{overflow:hidden}
+#photoGrid .photo .btn{width:auto;margin:6px;max-width:calc(100% - 12px)}
+#storageNotice{border-color:var(--danger);color:var(--danger)}
+@media (min-width:800px){
+  .app{max-width:760px}
+  nav{width:min(760px,100%)}
+}
+
+.stock-flag{display:flex;align-items:center;gap:8px;margin:12px 0}
+.stock-flag input{width:auto;margin:0}
+.stock-item-heading{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.stock-item-heading strong{overflow-wrap:anywhere}
+#stockBookingCard,#stockArticleCard{scroll-margin-top:125px}
+#stock input,#stock select{font-size:16px}
+#stockHistory .item{overflow-wrap:anywhere}
+#teamPersonCard,#teamEntryCard{scroll-margin-top:125px}
+.team-week-row{border-left:3px solid var(--primary)}
+.time-choose{align-items:flex-start}
+.time-choose input{flex:0 0 19px}
+.time-choose small{display:block;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 
 <body>
+<svg aria-hidden="true" width="0" height="0" class="icon-library" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="icon-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9h-6v-6H9v6H3z"/></symbol>
+  <symbol id="icon-person" viewBox="0 0 24 24"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/></symbol>
+  <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11Z"/></symbol>
+  <symbol id="icon-note" viewBox="0 0 24 24"><path d="M13 21H5V3h14v8M8 7h8M8 11h5m2 8 5-5 2 2-5 5h-2Z"/></symbol>
+  <symbol id="icon-measure" viewBox="0 0 24 24"><path d="M4 20V4l16 16ZM8 16v-5l5 5Zm1 4v-2m4 2v-2"/></symbol>
+  <symbol id="icon-bill" viewBox="0 0 24 24"><path d="M5 3l2 2 2-2 2 2 2-2 2 2 2-2 2 2v16l-2-2-2 2-2-2-2 2-2-2-2 2-2-2Zm3 6h8m-8 4h8m-8 4h4"/></symbol>
+  <symbol id="icon-box" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5Zm0 0 9 5 9-5m-9 5v8M7.5 5.5l9 5"/></symbol>
+  <symbol id="icon-clock" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 6v6l4 2"/></symbol>
+  <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Zm12 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M7 3h10v3h3v15H4V6h3Zm1 11 2.5 2.5L16 11"/></symbol>
+</svg>
 <div class="app">
 
 <header>
@@ -498,13 +560,14 @@ nav button.active{
       <small>DIGITALES HANDWERKERBÜRO</small>
       <h1 id="headerTitle">SpenglerOS</h1>
       <p id="headerSub">
-        Einmal dokumentieren – alles automatisch erledigen
+        Baustellen, Material und Zeiten im Blick
       </p>
     </div>
   </div>
 </header>
 
 <main>
+<p id="storageNotice" class="card note" role="status" hidden>Ein anderer Tab hat Daten geändert. Lade die Seite neu, bevor du weiterarbeitest.</p>
 
 <section id="home" class="screen active">
 
@@ -537,46 +600,64 @@ nav button.active{
 
       <div class="menu-card"
         onclick="rootNav('customers',1,'Kunden','Kundenverwaltung')">
-        <span>👤</span>
+        <span aria-hidden="true"><svg><use href="#icon-person"></use></svg></span>
         <strong>Kunden</strong>
         <small>Anlegen und verwalten</small>
       </div>
 
       <div class="menu-card"
         onclick="rootNav('orders',2,'Aufträge','Baustellen & Projekte')">
-        <span>📁</span>
+        <span aria-hidden="true"><svg><use href="#icon-folder"></use></svg></span>
         <strong>Aufträge</strong>
         <small>Komplette Baustellenmappe</small>
       </div>
 
       <div class="menu-card"
         onclick="rootNav('report',3,'Rapport','Dokumentation & Rechnung')">
-        <span>📝</span>
+        <span aria-hidden="true"><svg><use href="#icon-note"></use></svg></span>
         <strong>Rapport</strong>
         <small>Arbeit und Material erfassen</small>
       </div>
 
       <div class="menu-card"
         onclick="rootNav('tools',4,'Werkzeuge','Rechner & Fachwissen')">
-        <span>📐</span>
+        <span aria-hidden="true"><svg><use href="#icon-measure"></use></svg></span>
         <strong>Werkzeuge</strong>
         <small>Rechner und Fachregeln</small>
       </div>
+
+      <button type="button" class="menu-card"
+        onclick="openScreen('invoices','Rechnungen','Mein Betrieb & Datensicherung')">
+        <span aria-hidden="true"><svg><use href="#icon-bill"></use></svg></span>
+        <strong>Rechnungen</strong>
+        <small>Mein Betrieb &amp; Datensicherung</small>
+      </button>
+
+      <button type="button" class="menu-card" onclick="openWarehouse()">
+        <span aria-hidden="true"><svg><use href="#icon-box"></use></svg></span>
+        <strong>Lager</strong>
+        <small id="homeStockSummary">Bestand und Bewegungen</small>
+      </button>
+
+      <button type="button" class="menu-card" onclick="openTeamScreen()">
+        <span aria-hidden="true"><svg><use href="#icon-clock"></use></svg></span>
+        <strong>Team &amp; Zeiten</strong>
+        <small id="homeTeamSummary">Mitarbeiter und Baustellenstunden</small>
+      </button>
 
     </div>
   </div>
 
   <div class="card">
     <h3>Offene Aufträge</h3>
+    <p id="homeWorkSummary" class="note"></p>
     <div id="homeOrders"></div>
   </div>
 
   <div class="card">
     <h3>Wichtig</h3>
     <p class="note">
-      Die Daten werden lokal im Browser gespeichert. Für echte Betriebe
-      braucht die App später Cloud, Login, revisionssichere Rechnungen
-      und automatische Belegerkennung.
+      Die Daten bleiben auf diesem Browser. Exportiere regelmäßig eine Sicherung. Die App synchronisiert noch nicht zwischen Geräten.
     </p>
   </div>
 
@@ -612,20 +693,20 @@ nav button.active{
     <div class="card">
       <h3>Neuen Kunden anlegen</h3>
 
-      <label>Name oder Firma</label>
+      <label for="customerName">Name oder Firma</label>
       <input id="customerName">
 
-      <label>Adresse</label>
+      <label for="customerAddress">Adresse</label>
       <input id="customerAddress">
 
       <div class="row">
         <div>
-          <label>Telefon</label>
+          <label for="customerPhone">Telefon</label>
           <input id="customerPhone">
         </div>
 
         <div>
-          <label>E-Mail</label>
+          <label for="customerEmail">E-Mail</label>
           <input id="customerEmail">
         </div>
       </div>
@@ -662,8 +743,18 @@ nav button.active{
 
     <input class="search"
       id="orderSearch"
-      placeholder="Aufträge suchen"
+      placeholder="Auftrag, Kunde oder Adresse suchen"
+      aria-label="Auftrag, Kunde oder Adresse suchen"
       oninput="renderOrders()">
+    <label for="orderFilter">Status</label>
+    <select id="orderFilter" onchange="renderOrders()">
+      <option value="">Alle Aufträge</option>
+      <option value="open">Nur offene Aufträge</option>
+      <option>Geplant</option>
+      <option>In Arbeit</option>
+      <option>Abgeschlossen</option>
+      <option>Bezahlt</option>
+    </select>
 
     <div id="orderList"></div>
 
@@ -726,41 +817,36 @@ nav button.active{
 
 <section id="order-measure" class="screen">
 
-  <div class="card">
+  <form id="measureForm" class="card" novalidate>
     <h3>Aufmaß</h3>
+    <p class="note">Maße in Metern eingeben. Rechtecke, Dreiecke und Trapeze kannst du kombinieren. Ausschnitte werden getrennt abgezogen.</p>
 
-    <div class="row">
-      <div>
-        <label>Länge in m</label>
-        <input id="measureLength"
-          type="number"
-          step="0.01">
-      </div>
+    <div id="measureLines"></div>
 
-      <div>
-        <label>Breite oder Höhe in m</label>
-        <input id="measureWidth"
-          type="number"
-          step="0.01">
-      </div>
+    <div class="btnrow measure-actions">
+      <button id="addMeasureArea" type="button" class="btn secondary">+ Teilfläche</button>
+      <button id="addMeasureCutout" type="button" class="btn secondary">+ Ausschnitt</button>
     </div>
 
-    <label>Abzüge in m²</label>
-    <input id="measureDeduct"
-      type="number"
-      step="0.01"
-      value="0">
+    <label for="measureWaste">Verschnitt in %</label>
+    <input id="measureWaste" type="text" inputmode="decimal" value="0" autocomplete="off">
 
-    <label>Notizen</label>
-    <textarea id="measureNotes"></textarea>
+    <label for="measureNotes">Notizen</label>
+    <textarea id="measureNotes" placeholder="z. B. Maße vor Ort geprüft"></textarea>
 
-    <button class="btn" onclick="saveMeasurement()">
-      Aufmaß speichern
-    </button>
+    <div class="result" id="measureResult">
+      <p id="measureHint" role="status"></p>
+      <dl id="measureTotals" hidden>
+        <div><dt>Fläche vor Abzug</dt><dd id="measureGross"></dd></div>
+        <div><dt>Ausschnitte und Abzüge</dt><dd id="measureDeductions"></dd></div>
+        <div><dt>Nettofläche</dt><dd id="measureNet"></dd></div>
+        <div><dt>Materialbedarf geschätzt</dt><dd id="measureMaterial"></dd></div>
+      </dl>
+      <p class="note">Materialbedarf = Nettofläche plus gewählter Verschnitt. Scharenbreiten, Falze und Zuschnitt separat berücksichtigen.</p>
+    </div>
 
-    <div id="measureResult" class="result"></div>
-
-  </div>
+    <button class="btn" type="submit">Aufmaß speichern</button>
+  </form>
 
 </section>
 
@@ -769,6 +855,7 @@ nav button.active{
   <div class="card">
     <h3>Baustellenfotos</h3>
 
+    <label for="photoInput">Fotos auswählen (bis zu 6 je Auswahl)</label>
     <input id="photoInput"
       type="file"
       accept="image/*"
@@ -781,8 +868,7 @@ nav button.active{
     </div>
 
     <p class="note">
-      Fotos werden lokal im Browser gespeichert. Viele große Bilder
-      können den verfügbaren Speicher füllen.
+      Fotos bleiben im Browser. Größere Bilder werden, wenn möglich, verkleinert. Wichtige Originale separat sichern.
     </p>
   </div>
 
@@ -834,34 +920,46 @@ nav button.active{
 <section id="report" class="screen">
 
   <div class="card">
-    <h3>Rapport erstellen</h3>
+    <h3>Offene Rapporte</h3>
+    <div id="reportDraftList"></div>
+  </div>
 
-    <label>Auftrag</label>
+  <div class="card">
+    <h3 id="reportEditorTitle">Neuer Rapport</h3>
+    <p id="reportDraftStatus" role="status" class="note"></p>
+    <button type="button" class="btn ghost" onclick="resetReportForm()">Neuen Rapport beginnen</button>
+
+    <label for="reportOrder">Auftrag</label>
     <select id="reportOrder"></select>
 
-    <label>Ausgeführte Arbeiten</label>
+    <details class="catalog" id="reportTimes" open>
+      <summary>Erfasste Baustellenzeiten übernehmen</summary>
+      <p class="note">Wähle die abzurechnenden Einträge. Es gilt ein gemeinsamer Stundensatz. Namen und interne Notizen erscheinen nicht auf der Rechnung.</p>
+      <div id="reportTimeRows"></div>
+      <div class="btnrow">
+        <button id="reportTimeAll" type="button" class="btn secondary">Alle offenen auswählen</button>
+        <button id="reportTimeClear" type="button" class="btn ghost">Auswahl leeren</button>
+      </div>
+      <p id="reportTimeTotal" class="note" role="status"></p>
+    </details>
+
+    <label for="reportText">Ausgeführte Arbeiten</label>
     <textarea id="reportText"
       placeholder="Was wurde auf der Baustelle gemacht?"></textarea>
-
-    <button class="btn secondary" onclick="speechDemo()">
-      🎙 Spracheingabe simulieren
-    </button>
 
     <div class="row">
 
       <div>
-        <label>Mitarbeiter</label>
+        <label for="workers">Mitarbeiter</label>
         <input id="workers"
-          type="number"
-          value="2">
+          type="number" min="0">
       </div>
 
       <div>
-        <label>Stunden je Mitarbeiter</label>
+        <label for="hours">Stunden je Mitarbeiter</label>
         <input id="hours"
           type="number"
-          step="0.25"
-          value="5">
+          step="0.25" min="0">
       </div>
 
     </div>
@@ -869,19 +967,17 @@ nav button.active{
     <div class="row">
 
       <div>
-        <label>Stundenlohn netto</label>
+        <label for="hourlyRate">Stundensatz netto</label>
         <input id="hourlyRate"
           type="number"
-          step="0.01"
-          value="58">
+          step="0.01" min="0">
       </div>
 
       <div>
-        <label>Fahrtkosten netto</label>
+        <label for="travelCost">Fahrtkosten netto</label>
         <input id="travelCost"
           type="number"
-          step="0.01"
-          value="35">
+          step="0.01" min="0">
       </div>
 
     </div>
@@ -889,21 +985,17 @@ nav button.active{
   </div>
 
   <div class="card">
-    <h3>Lieferantenrechnung</h3>
-
-    <label>Foto oder PDF auswählen</label>
-    <input id="supplierInvoice"
-      type="file"
-      accept="image/*,.pdf">
-
-    <p class="note">
-      Die automatische Erkennung ist noch nicht aktiv. Du überträgst
-      die Positionen aktuell manuell aus der Lieferantenrechnung.
-    </p>
+    <h3>Material</h3>
+    <p class="note">Positionen vom Beleg manuell übernehmen. Es werden keine Belege hochgeladen.</p>
+    <details class="catalog">
+      <summary>Materialvorlagen</summary>
+      <p class="note">Kopiert Einheit und Einkaufspreis in den Rapport. Die Vorlagen führen keinen Lagerbestand.</p>
+      <div id="materialCatalogList"></div>
+    </details>
 
     <div id="materialRows"></div>
 
-    <button class="btn secondary" onclick="addMaterialRow()">
+    <button class="btn secondary" onclick="addMaterialRow(); paintReportStatus()">
       + Materialposition
     </button>
 
@@ -914,48 +1006,183 @@ nav button.active{
 
     <div class="chips">
       <button class="chip"
-        onclick="setMarkup(5,this)">
+        data-markup="5" onclick="setMarkup(5,this)">
         5 %
       </button>
 
       <button class="chip"
-        onclick="setMarkup(10,this)">
+        data-markup="10" onclick="setMarkup(10,this)">
         10 %
       </button>
 
       <button class="chip active"
-        onclick="setMarkup(25,this)">
+        data-markup="25" onclick="setMarkup(25,this)">
         25 %
       </button>
 
       <button class="chip"
-        onclick="setMarkup(50,this)">
+        data-markup="50" onclick="setMarkup(50,this)">
         50 %
       </button>
 
       <button class="chip"
-        onclick="setMarkup(75,this)">
+        data-markup="75" onclick="setMarkup(75,this)">
         75 %
       </button>
 
       <button class="chip"
-        onclick="setMarkup(100,this)">
+        data-markup="100" onclick="setMarkup(100,this)">
         100 %
       </button>
     </div>
 
-    <label>Eigener Aufschlag in Prozent</label>
+    <label for="customMarkup">Eigener Aufschlag in Prozent</label>
     <input id="customMarkup"
-      type="number"
+      type="number" min="0" max="100" step="0.01"
       oninput="setCustomMarkup()">
 
     <div id="materialSummary" class="result"></div>
 
   </div>
 
-  <button class="btn" onclick="createInvoice()">
-    Rapport speichern und Rechnung erstellen
-  </button>
+  <div class="card">
+    <button class="btn" onclick="saveReportDraft()">Rapport als Entwurf speichern</button>
+    <button class="btn secondary" onclick="createInvoice()">Rechnung erstellen</button>
+    <p class="note">Ein Entwurf belegt keine Rechnungsnummer. Vor der Abrechnung siehst du den Bruttobetrag zur Bestätigung.</p>
+  </div>
+
+</section>
+
+<section id="stock" class="screen">
+
+  <div class="card">
+    <h3>Lagerbestand</h3>
+    <p id="stockSummary" class="note"></p>
+    <label for="stockSearch">Artikel suchen</label>
+    <input id="stockSearch" placeholder="Name, Artikelnummer oder Einheit">
+    <label class="stock-flag"><input type="checkbox" id="stockLowOnly"> Nur Nachbestellbedarf</label>
+    <div id="stockItems"></div>
+  </div>
+
+  <div class="card" id="stockBookingCard">
+    <h3>Bewegung buchen</h3>
+    <form id="stockMovementForm">
+      <label for="stockMovementItem">Artikel</label>
+      <select id="stockMovementItem" required></select>
+      <p class="note" id="stockAvailable" aria-live="polite"></p>
+      <div class="row">
+        <div><label for="stockDirection">Bewegung</label>
+          <select id="stockDirection">
+            <option value="out">Ausgang / Verbrauch</option>
+            <option value="in">Eingang / Rückgabe</option>
+          </select>
+        </div>
+        <div><label for="stockAmount">Menge</label>
+          <input id="stockAmount" inputmode="decimal" placeholder="z. B. 2,5" required>
+        </div>
+      </div>
+      <label for="stockOrder">Baustelle (optional)</label>
+      <select id="stockOrder"></select>
+      <label for="stockNote">Grund oder Belegnummer (optional)</label>
+      <input id="stockNote" maxlength="180" placeholder="z. B. Lieferung, Verbrauch oder Korrektur">
+      <button id="stockBook" type="submit" class="btn">Bewegung buchen</button>
+    </form>
+    <p class="note">Rapporte und Rechnungen buchen kein Material automatisch ab.</p>
+  </div>
+
+  <div class="card" id="stockArticleCard">
+    <h3 id="stockArticleTitle">Artikel anlegen</h3>
+    <form id="stockArticleForm">
+      <label for="stockName">Bezeichnung</label>
+      <input id="stockName" maxlength="100" placeholder="z. B. Zinkrinne 333" required>
+      <div class="row">
+        <div><label for="stockCode">Artikelnr. (optional)</label>
+          <input id="stockCode" maxlength="40">
+        </div>
+        <div><label for="stockUnit">Einheit</label>
+          <input id="stockUnit" maxlength="20" placeholder="z. B. m, m², kg oder Stk." required>
+        </div>
+      </div>
+      <div class="row">
+        <div><label for="stockMinimum">Mindestbestand</label>
+          <input id="stockMinimum" inputmode="decimal" value="0">
+        </div>
+        <div id="stockOpeningField"><label for="stockOpening">Anfangsbestand</label>
+          <input id="stockOpening" inputmode="decimal" value="0">
+        </div>
+      </div>
+      <div class="btnrow">
+        <button id="stockSaveArticle" type="submit" class="btn">Artikel speichern</button>
+        <button id="stockCancelEdit" type="button" class="btn ghost" hidden>Bearbeitung abbrechen</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Buchungsverlauf</h3>
+    <label for="stockHistoryFilter">Artikel filtern</label>
+    <select id="stockHistoryFilter"></select>
+    <div id="stockHistory"></div>
+    <button id="stockMore" class="btn secondary" type="button" hidden>Weitere Buchungen anzeigen</button>
+    <p class="note">Falsch gebucht? Erfasse eine Gegenbuchung mit dem Grund „Korrektur“, damit der Verlauf erhalten bleibt.</p>
+  </div>
+
+</section>
+
+<section id="team" class="screen">
+
+  <div class="card">
+    <h3>Wochenübersicht</h3>
+    <div class="row">
+      <div><label for="teamWeek">Woche wählen</label><input id="teamWeek" type="date"></div>
+      <div><label for="teamFilter">Person filtern</label><select id="teamFilter"></select></div>
+    </div>
+    <p id="teamWeekLabel" class="note" role="status"></p>
+    <button type="button" class="btn ghost" id="teamExportWeek">Ausgewählte Woche als CSV</button>
+    <div id="teamSummary"></div>
+    <div id="teamEntries"></div>
+  </div>
+
+  <div class="card" id="teamEntryCard">
+    <h3 id="teamEntryTitle">Arbeitszeit erfassen</h3>
+    <form id="teamEntryForm">
+      <label for="teamPerson">Mitarbeiter</label>
+      <select id="teamPerson" required></select>
+      <label for="teamOrder">Baustelle</label>
+      <select id="teamOrder" required></select>
+      <label for="teamDate">Arbeitstag</label>
+      <input id="teamDate" type="date" required min="2000-01-01" max="2099-12-31">
+      <div class="row">
+        <div><label for="teamHours">Stunden netto</label><input id="teamHours" type="number" min="0" max="24" step="1" inputmode="numeric"></div>
+        <div><label for="teamMinutes">Zusätzliche Minuten</label><input id="teamMinutes" type="number" min="0" max="59" step="1" inputmode="numeric"></div>
+      </div>
+      <label for="teamNote">Notiz (optional)</label>
+      <input id="teamNote" maxlength="180" placeholder="z. B. Rinne montiert">
+      <div class="btnrow">
+        <button id="teamSaveEntry" type="submit" class="btn">Zeit speichern</button>
+        <button id="teamCancelEntry" type="button" class="btn ghost" hidden>Bearbeitung abbrechen</button>
+      </div>
+    </form>
+    <p class="note">Pausen vorab abziehen. Zeiten lassen sich im Rapport auswählen; es wird nichts automatisch abgerechnet.</p>
+  </div>
+
+  <div class="card" id="teamPersonCard">
+    <h3 id="teamPersonTitle">Mitarbeiter anlegen</h3>
+    <form id="teamPersonForm">
+      <label for="teamName">Name</label>
+      <input id="teamName" maxlength="80" required>
+      <div class="row">
+        <div><label for="teamRole">Rolle</label><select id="teamRole"></select></div>
+        <div><label for="teamTarget">Wochen-Soll in Stunden (optional)</label><input id="teamTarget" inputmode="decimal" placeholder="z. B. 38,5"></div>
+      </div>
+      <div class="btnrow">
+        <button id="teamSavePerson" type="submit" class="btn">Mitarbeiter speichern</button>
+        <button id="teamCancelPerson" type="button" class="btn ghost" hidden>Bearbeitung abbrechen</button>
+      </div>
+    </form>
+    <p class="note">Der Soll-Vergleich ist eine Übersicht, kein Lohn- oder Überstundenkonto.</p>
+    <div id="teamPeople"></div>
+  </div>
 
 </section>
 
@@ -974,6 +1201,12 @@ nav button.active{
   </div>
 
   <div id="invoiceListArea" class="sub active">
+    <label for="invoiceFilter">Rechnungsstatus</label>
+    <select id="invoiceFilter" onchange="renderInvoices()">
+      <option value="">Alle Rechnungen</option>
+      <option>Offen</option>
+      <option>Bezahlt</option>
+    </select>
     <div id="invoiceList"></div>
   </div>
 
@@ -1050,6 +1283,39 @@ nav button.active{
 
     </div>
 
+<div class="card" id="cloudPanel">
+  <h3>Cloud-Abgleich</h3>
+  <p id="syncDisabled" class="note">Noch nicht eingerichtet. Deine Daten bleiben in diesem Browser.</p>
+  <div id="syncEnabled" hidden>
+    <p class="note">Für Handy und Rechner dasselbe Konto verwenden. Der Abgleich erfolgt nur auf Knopfdruck, nicht automatisch. Unterschiedliche Stände werden nicht zusammengeführt.</p>
+    <form id="syncLogin">
+      <label for="syncEmail">E-Mail des Cloud-Kontos</label>
+      <input id="syncEmail" type="email" autocomplete="email" maxlength="200" required>
+      <div id="syncPasswordFields">
+        <label for="syncPassword">Passwort des Testkontos</label>
+        <input id="syncPassword" type="password" autocomplete="current-password" maxlength="160" required>
+      </div>
+      <div id="syncOtpFields" hidden>
+        <button id="syncSend" type="button" class="btn secondary">Anmeldecode anfordern</button>
+        <label for="syncCode">Anmeldecode</label>
+        <input id="syncCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+      </div>
+      <button type="submit" class="btn">Anmelden</button>
+    </form>
+    <div id="syncActions" hidden>
+      <p class="note">Angemeldet als <strong id="syncIdentity"></strong></p>
+      <div class="btnrow">
+        <button id="syncCheck" type="button" class="btn secondary">Cloud-Stand prüfen</button>
+        <button id="syncBackup" type="button" class="btn ghost">Dieses Gerät als Datei sichern</button>
+        <button id="syncPush" type="button" class="btn">In die Cloud speichern</button>
+        <button id="syncPull" type="button" class="btn secondary">Aus der Cloud laden</button>
+        <button id="syncLogout" type="button" class="btn ghost">Abmelden</button>
+      </div>
+    </div>
+    <p id="syncStatus" class="result" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
   </div>
 
 </section>
@@ -1089,12 +1355,12 @@ nav button.active{
     <div class="card">
       <h3>Dachrinnenrechner</h3>
 
-      <label>Dachfläche in m²</label>
+      <label for="roofArea">Dachfläche in m²</label>
       <input id="roofArea"
         type="number"
         value="120">
 
-      <label>Anzahl der Abläufe</label>
+      <label for="drainCount">Anzahl der Abläufe</label>
       <input id="drainCount"
         type="number"
         value="2">
@@ -1141,14 +1407,14 @@ nav button.active{
       <div class="row">
 
         <div>
-          <label>Sichtbreite in mm</label>
+          <label for="panWidth">Sichtbreite in mm</label>
           <input id="panWidth"
             type="number"
             value="430">
         </div>
 
         <div>
-          <label>Verschnitt in %</label>
+          <label for="wastePercent">Verschnitt in %</label>
           <input id="wastePercent"
             type="number"
             value="8">
@@ -1173,7 +1439,7 @@ nav button.active{
     <div class="card">
       <h3>Blechgewicht</h3>
 
-      <label>Werkstoff</label>
+      <label for="materialDensity">Werkstoff</label>
       <select id="materialDensity">
         <option value="7.2">Titanzink</option>
         <option value="8.9">Kupfer</option>
@@ -1184,14 +1450,14 @@ nav button.active{
       <div class="row">
 
         <div>
-          <label>Fläche in m²</label>
+          <label for="sheetArea">Fläche in m²</label>
           <input id="sheetArea"
             type="number"
             value="20">
         </div>
 
         <div>
-          <label>Dicke in mm</label>
+          <label for="sheetThickness">Dicke in mm</label>
           <input id="sheetThickness"
             type="number"
             step="0.1"
@@ -1215,7 +1481,8 @@ nav button.active{
   <div id="rulesArea" class="sub">
 
     <div class="card">
-      <h3>Fachregeln – Inhaltsverzeichnis</h3>
+      <h3>Fachwissen – Themenübersicht</h3>
+      <p class="note">Stichwortübersicht, kein Ersatz für die jeweils geltenden Fachregeln.</p>
 
       <input id="rulesSearch"
         class="search"
@@ -1244,10 +1511,10 @@ nav button.active{
       'home',
       0,
       'SpenglerOS',
-      'Einmal dokumentieren – alles automatisch erledigen'
+      'Baustellen, Material und Zeiten im Blick'
     )">
 
-    <span>⌂</span>
+    <span aria-hidden="true"><svg><use href="#icon-home"></use></svg></span>
     Start
   </button>
 
@@ -1259,7 +1526,7 @@ nav button.active{
       'Kundenverwaltung'
     )">
 
-    <span>👤</span>
+    <span aria-hidden="true"><svg><use href="#icon-person"></use></svg></span>
     Kunden
   </button>
 
@@ -1271,7 +1538,7 @@ nav button.active{
       'Baustellen & Projekte'
     )">
 
-    <span>📁</span>
+    <span aria-hidden="true"><svg><use href="#icon-folder"></use></svg></span>
     Aufträge
   </button>
 
@@ -1283,7 +1550,7 @@ nav button.active{
       'Dokumentation & Rechnung'
     )">
 
-    <span>📝</span>
+    <span aria-hidden="true"><svg><use href="#icon-note"></use></svg></span>
     Rapport
   </button>
 
@@ -1295,7 +1562,7 @@ nav button.active{
       'Rechner & Fachwissen'
     )">
 
-    <span>📐</span>
+    <span aria-hidden="true"><svg><use href="#icon-measure"></use></svg></span>
     Werkzeuge
   </button>
 
@@ -1303,12 +1570,25 @@ nav button.active{
 
 </div>
 
+<script src="aufmass.js"></script>
+<script src="lager.js"></script>
+<script src="lager-ui.js"></script>
+<script src="zeit.js"></script>
+<script src="zeit-ui.js"></script>
+<script src="zeit-rapport.js"></script>
+<script src="zeit-rapport-ui.js"></script>
+<script src="cloud-config.js"></script>
+<script src="cloud-sync.js"></script>
+<script src="cloud-ui.js"></script>
 <script>
 const defaultData = {
   customers: [],
   orders: [],
   reports: [],
   invoices: [],
+  materialCatalog: [],
+  stock: Lager.empty(),
+  staff: Zeit.empty(),
 
   settings: {
     companyName: "Mein Spenglerbetrieb",
@@ -1321,11 +1601,116 @@ const defaultData = {
   }
 };
 
-let data =
-  JSON.parse(localStorage.getItem("spenglerosData") || "null") ||
-  defaultData;
+const STORAGE_KEY = "spenglerosData";
+const freshData = () => JSON.parse(JSON.stringify(defaultData));
+const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const validId = value => Number.isSafeInteger(value) && value > 0;
+const validDays = value => Number.isSafeInteger(value) && value >= 0 && value <= 3650;
+const validPhoto = value => typeof value === "string" &&
+  /^data:image\/(?:jpeg|png|webp|gif|avif|bmp|heic|heif);base64,[a-z0-9+/=]+$/i.test(value);
+let storedData = null;
+let rawAtLoad = null;
+let storageLocked = false;
+let data = freshData();
 
+function validateBackup(value){
+  if(!record(value) || !record(value.settings)) throw new Error("Unbekanntes Backupformat");
+  for(const key of ["customers","orders","reports","invoices"]){
+    const rows = value[key];
+    if(!Array.isArray(rows) || rows.some(row => !record(row) || !validId(row.id)) ||
+       new Set(rows.map(row => row.id)).size !== rows.length){
+      throw new Error("Ungültige Datensätze");
+    }
+  }
+  const strings = (row, keys) => keys.every(key => row[key] == null || typeof row[key] === "string");
+  const materialsValid = rows => Array.isArray(rows) && rows.every(item =>
+    record(item) && strings(item,["name","unit"]) &&
+    Number.isFinite(item.quantity) && Number.isFinite(item.purchasePrice) &&
+    (item.lineTotal == null || Number.isFinite(item.lineTotal))
+  );
+  for(const row of value.customers){
+    if(typeof row.name !== "string" || !strings(row,["address","phone","email"])){
+      throw new Error("Ungültiger Kunde");
+    }
+  }
+  for(const row of value.orders){
+    if(!validId(row.customerId) || typeof row.title !== "string" ||
+       !strings(row,["address","description","status","priority","notes","created"]) ||
+       (row.photos != null && (!Array.isArray(row.photos) || !row.photos.every(validPhoto))) ||
+       (row.checklist != null && !record(row.checklist)) ||
+       (row.measurement != null && !Aufmass.isStored(row.measurement))){
+      throw new Error("Ungültiger Auftrag");
+    }
+  }
+  for(const row of value.reports){
+    const numbersValid = ["workerCount","hoursEach","rate","travel","markup"].every(key =>
+      Number.isFinite(row[key]) && row[key] >= 0);
+    if(!validId(row.orderId) || !materialsValid(row.materials) ||
+       !strings(row,["text","date","updated"]) ||
+       (row.status != null && !["draft","billed"].includes(row.status)) ||
+       (row.status === "draft" && (!numbersValid || !Number.isSafeInteger(row.workerCount) ||
+         row.markup > 100 || row.materials.some(item => item.quantity < 0 || item.purchasePrice < 0)))){
+      throw new Error("Ungültiger Rapport");
+    }
+  }
+  const partyFields = ["companyName","companyAddress","taxNumber","vatId","bankInfo"];
+  for(const row of value.invoices){
+    if(!validId(row.orderId) || !validId(row.number) ||
+       !materialsValid(row.materials) || !strings(row,["date","status"]) ||
+       !["markup","labor","travel","net","vat","gross"].every(key => Number.isFinite(row[key])) ||
+       (row.details != null && (!record(row.details) ||
+         !strings(row.details,[...partyFields,"orderTitle","customerName","customerAddress"]) ||
+         !validDays(row.details.paymentDays)))){
+      throw new Error("Ungültige Rechnung");
+    }
+  }
+  const highest = value.invoices.reduce((max,row) => Math.max(max,row.number),0);
+  if(highest >= Number.MAX_SAFE_INTEGER || !strings(value.settings,partyFields)) throw new Error("Ungültige Firmendaten");
+  const settings = {...defaultData.settings,...value.settings};
+  settings.paymentDays = validDays(settings.paymentDays) ? settings.paymentDays : 14;
+  settings.nextInvoiceNumber = Math.max(
+    validId(settings.nextInvoiceNumber) ? settings.nextInvoiceNumber : 1001,
+    highest + 1
+  );
+  const catalog = value.materialCatalog === undefined ? [] : value.materialCatalog;
+  if(!Array.isArray(catalog) || catalog.some(item =>
+    !record(item) || !validId(item.id) ||
+    !["name","unit"].every(key => typeof item[key] === "string" && item[key].trim()) ||
+    !Number.isFinite(item.purchasePrice) || item.purchasePrice <= 0) ||
+    new Set(catalog.map(item => item.id)).size !== catalog.length){
+    throw new Error("Ungültige Materialvorlagen");
+  }
+  const stock = value.stock === undefined ? Lager.empty() : value.stock;
+  if(!Lager.valid(stock)) throw new Error("Ungültige Lagerdaten");
+  const staff = value.staff === undefined ? Zeit.empty() : value.staff;
+  if(!Zeit.valid(staff) || !ZeitRapport.validLinks(value.reports,value.invoices,staff.entries)){
+    throw new Error("Ungültige Mitarbeiter-, Zeit- oder Abrechnungsdaten");
+  }
+  return {...value,settings,materialCatalog:catalog,stock,staff};
+}
+
+try{
+  rawAtLoad = localStorage.getItem(STORAGE_KEY);
+  if(rawAtLoad !== null){
+    data = validateBackup(JSON.parse(rawAtLoad));
+    storedData = JSON.stringify(data);
+  }
+}catch{
+  storageLocked = true;
+}
+
+function readNumber(input, minimum, emptyValue = NaN){
+  if(input.validity.badInput) return NaN;
+  if(!input.value.trim()) return emptyValue;
+  const n = Number(input.value);
+  return Number.isFinite(n) && n >= minimum ? n : NaN;
+}
+
+const cents = value => Math.round((value + Number.EPSILON) * 100);
+const saleCents = (row, percent) => cents(row.quantity * row.purchasePrice * (1 + percent / 100));
 let markup = 25;
+let editingReportId = null;
+let reportDirty = false;
 let historyStack = [];
 let currentOrderId = null;
 let currentCustomerId = null;
@@ -1358,13 +1743,26 @@ const rules = [
   }
 ];
 
-function saveData(){
-  localStorage.setItem(
-    "spenglerosData",
-    JSON.stringify(data)
-  );
-
+function saveData(candidate = data, recover = false){
+  let conflict = false;
+  try{
+    conflict = localStorage.getItem(STORAGE_KEY) !== rawAtLoad;
+    if(conflict || (storageLocked && !recover)) throw new Error("Speicher gesperrt");
+    const serialized = JSON.stringify(candidate);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    data = candidate;
+    storedData = rawAtLoad = serialized;
+    storageLocked = false;
+  }catch{
+    data = storedData === null ? freshData() : JSON.parse(storedData);
+    if(conflict) storageNotice.hidden = false;
+    alert(conflict
+      ? "Nicht gespeichert: Ein anderer Tab hat die Daten geändert. Bitte neu laden, bevor du weiterarbeitest."
+      : "Nicht gespeichert. Die bisherigen Daten wurden nicht überschrieben. Prüfe den Browserspeicher oder die Dateigröße.");
+    return false;
+  }
   renderEverything();
+  return true;
 }
 
 function euro(value){
@@ -1394,6 +1792,7 @@ function setHeader(title,subtitle,showBack){
 }
 
 function rootNav(id,index,title,subtitle){
+  if(id !== "order-measure" && !canLeaveMeasurement()) return false;
   historyStack = [];
 
   document.querySelectorAll(".screen").forEach(screen => {
@@ -1411,6 +1810,7 @@ function rootNav(id,index,title,subtitle){
 
   setHeader(title,subtitle,false);
   renderEverything();
+  scrollTo(0,0);
 }
 
 function openScreen(id,title,subtitle){
@@ -1436,6 +1836,7 @@ function openScreen(id,title,subtitle){
 }
 
 function goBack(){
+  if(!canLeaveMeasurement()) return;
   const previous = historyStack.pop();
 
   if(!previous){
@@ -1443,7 +1844,7 @@ function goBack(){
       "home",
       0,
       "SpenglerOS",
-      "Einmal dokumentieren – alles automatisch erledigen"
+      "Baustellen, Material und Zeiten im Blick"
     );
 
     return;
@@ -1493,19 +1894,20 @@ function addCustomer(){
   }
 
   data.customers.push({
-    id:Date.now(),
+    id:nextRecordId(data.customers),
     name:name,
     address:customerAddress.value,
     phone:customerPhone.value,
     email:customerEmail.value
   });
 
+  if(!saveData()) return;
+
   customerName.value = "";
   customerAddress.value = "";
   customerPhone.value = "";
   customerEmail.value = "";
 
-  saveData();
   alert("Kunde gespeichert.");
 }
 
@@ -1524,36 +1926,35 @@ function editCustomer(id){
     return;
   }
 
-  customer.name =
-    name.trim() || customer.name;
+  if(!name.trim()){
+    alert("Bitte einen Kundennamen eingeben.");
+    return;
+  }
+  const address = prompt("Adresse",customer.address || "");
+  if(address === null) return;
+  const phone = prompt("Telefon",customer.phone || "");
+  if(phone === null) return;
+  const email = prompt("E-Mail",customer.email || "");
+  if(email === null) return;
+  Object.assign(customer,{name:name.trim(),address:address.trim(),phone:phone.trim(),email:email.trim()});
 
-  customer.address =
-    prompt("Adresse",customer.address) ||
-    customer.address;
-
-  customer.phone =
-    prompt("Telefon",customer.phone) ||
-    customer.phone;
-
-  customer.email =
-    prompt("E-Mail",customer.email) ||
-    customer.email;
-
-  saveData();
+  if(!saveData()) return;
   openCustomer(id);
 }
 
 function deleteCustomer(id){
-  if(!confirm(
-    "Kunde löschen? Zugehörige Aufträge bleiben bestehen."
-  )){
+  if(data.orders.some(order => order.customerId === id)){
+    alert("Dieser Kunde ist noch mit Aufträgen verknüpft und kann nicht gelöscht werden.");
+    return;
+  }
+  if(!confirm("Diesen Kunden endgültig löschen?")){
     return;
   }
 
   data.customers =
     data.customers.filter(item => item.id !== id);
 
-  saveData();
+  if(!saveData()) return;
 
   rootNav(
     "customers",
@@ -1576,7 +1977,7 @@ function addOrder(){
   }
 
   data.orders.push({
-    id:Date.now(),
+    id:nextRecordId(data.orders),
     customerId:Number(orderCustomer.value),
     title:orderTitle.value.trim(),
     address:orderAddress.value,
@@ -1590,11 +1991,12 @@ function addOrder(){
     created:new Date().toISOString()
   });
 
+  if(!saveData()) return;
+
   orderTitle.value = "";
   orderAddress.value = "";
   orderDescription.value = "";
 
-  saveData();
   alert("Auftrag gespeichert.");
 }
 
@@ -1606,45 +2008,49 @@ function editOrder(id){
     return;
   }
 
-  order.title =
-    prompt("Bezeichnung",order.title) ||
-    order.title;
+  const title = prompt("Bezeichnung",order.title);
+  if(title === null) return;
+  const address = prompt("Baustellenadresse",order.address || "");
+  if(address === null) return;
+  const description = prompt("Beschreibung",order.description || "");
+  if(description === null) return;
+  const status = prompt("Status: Geplant, In Arbeit, Abgeschlossen oder Bezahlt",order.status || "Geplant");
+  if(status === null) return;
+  const priority = prompt("Priorität: Niedrig, Normal oder Hoch",order.priority || "Normal");
+  if(priority === null) return;
+  if(!title.trim() || !["Geplant","In Arbeit","Abgeschlossen","Bezahlt"].includes(status.trim()) ||
+     !["Niedrig","Normal","Hoch"].includes(priority.trim())){
+    alert("Bitte Bezeichnung, Status und Priorität prüfen. Es wurde nichts geändert.");
+    return;
+  }
+  Object.assign(order,{title:title.trim(),address:address.trim(),description:description.trim(),
+    status:status.trim(),priority:priority.trim()});
 
-  order.address =
-    prompt("Baustellenadresse",order.address) ||
-    order.address;
-
-  order.description =
-    prompt("Beschreibung",order.description) ||
-    order.description;
-
-  order.status =
-    prompt(
-      "Status: Geplant, In Arbeit, Abgeschlossen oder Bezahlt",
-      order.status
-    ) || order.status;
-
-  order.priority =
-    prompt(
-      "Priorität: Niedrig, Normal oder Hoch",
-      order.priority
-    ) || order.priority;
-
-  saveData();
+  if(!saveData()) return;
   openOrder(id);
 }
 
 function deleteOrder(id){
-  if(!confirm(
-    "Auftrag wirklich löschen? Rapporte und Rechnungen bleiben als Historie erhalten."
-  )){
+  if(data.reports.some(report => report.orderId === id) || data.invoices.some(invoice => invoice.orderId === id)){
+    alert("Aufträge mit Rapporten oder Rechnungen können nicht gelöscht werden.");
+    return;
+  }
+  if(data.stock.movements.some(movement => movement.orderId === id)){
+    alert("Aufträge mit Lagerbuchungen können nicht gelöscht werden. Die Zuordnung bleibt im Verlauf erhalten.");
+    return;
+  }
+  if(orderTimeEntries(id).length){
+    alert("Aufträge mit erfassten Arbeitszeiten können nicht gelöscht werden.");
+    return;
+  }
+  if(!confirm("Diesen Auftrag mitsamt Aufmaß, Fotos und Checkliste endgültig löschen?")){
     return;
   }
 
   data.orders =
     data.orders.filter(item => item.id !== id);
 
-  saveData();
+  if(!saveData()) return;
 
   rootNav(
     "orders",
@@ -1812,6 +2218,9 @@ function renderOrderDetail(){
       invoice => invoice.orderId === order.id
     );
 
+  const savedMeasure = order.measurement && Aufmass.forEditor(order.measurement);
+  const measureSummary = savedMeasure && Aufmass.calculate(savedMeasure.lines,savedMeasure.waste);
+
   const progress = {
     "Geplant":20,
     "In Arbeit":55,
@@ -1871,33 +2280,25 @@ function renderOrderDetail(){
     <div class="menu">
 
       <div class="menu-card"
-        onclick="openScreen(
-          'order-measure',
-          'Aufmaß',
-          '${esc(order.title)}'
-        )">
+        onclick="openOrderSection('order-measure','Aufmaß')">
 
-        <span>📐</span>
+        <span aria-hidden="true"><svg><use href="#icon-measure"></use></svg></span>
         <strong>Aufmaß</strong>
 
         <small>
           ${
-            order.measurement
-            ? "gespeichert"
-            : "noch offen"
+            measureSummary && !measureSummary.error
+            ? "Netto " + areaText(measureSummary.net)
+            : savedMeasure ? "Maße prüfen" : "noch offen"
           }
         </small>
 
       </div>
 
       <div class="menu-card"
-        onclick="openScreen(
-          'order-photos',
-          'Fotos',
-          '${esc(order.title)}'
-        )">
+        onclick="openOrderSection('order-photos','Fotos')">
 
-        <span>📷</span>
+        <span aria-hidden="true"><svg><use href="#icon-camera"></use></svg></span>
         <strong>Fotos</strong>
 
         <small>
@@ -1907,13 +2308,9 @@ function renderOrderDetail(){
       </div>
 
       <div class="menu-card"
-        onclick="openScreen(
-          'order-checklist',
-          'Checkliste',
-          '${esc(order.title)}'
-        )">
+        onclick="openOrderSection('order-checklist','Checkliste')">
 
-        <span>✅</span>
+        <span aria-hidden="true"><svg><use href="#icon-check"></use></svg></span>
         <strong>Checkliste</strong>
         <small>Montage prüfen</small>
 
@@ -1922,7 +2319,7 @@ function renderOrderDetail(){
       <div class="menu-card"
         onclick="prepareReport(${order.id})">
 
-        <span>📝</span>
+        <span aria-hidden="true"><svg><use href="#icon-note"></use></svg></span>
         <strong>Rapport</strong>
 
         <small>
@@ -1931,7 +2328,22 @@ function renderOrderDetail(){
 
       </div>
 
+      <button type="button" class="menu-card" onclick="openStockForOrder(${order.id})">
+        <span aria-hidden="true"><svg><use href="#icon-box"></use></svg></span>
+        <strong>Material buchen</strong>
+        <small>${orderStockSummary(order.id)}</small>
+      </button>
+
+      <button type="button" class="menu-card" onclick="openTeamForOrder(${order.id})">
+        <span aria-hidden="true"><svg><use href="#icon-clock"></use></svg></span>
+        <strong>Zeit erfassen</strong>
+        <small>${orderTimeSummary(order.id)}</small>
+      </button>
+
     </div>
+
+    ${orderStockHistory(order.id)}
+    ${orderTimeHistory(order.id)}
 
     <h2 class="section-title">
       Rapporte
@@ -1952,10 +2364,13 @@ function renderOrderDetail(){
           </p>
 
           <p>
-            ${report.workerCount} Mitarbeiter
-            ·
-            ${report.hoursEach} Std.
+            ${report.timeMinutes
+              ? Zeit.format(report.timeMinutes) + " aus Zeiterfassung"
+              : (Number(report.workerCount) || 0) + " Mitarbeiter · " + (Number(report.hoursEach) || 0) + " Std."}
           </p>
+          ${isReportDraft(report)
+            ? `<button class="btn secondary" onclick="openReportDraft(${report.id})">Entwurf öffnen</button>`
+            : '<span class="badge ok">Abgerechnet</span>'}
 
         </div>
       `).join("")
@@ -1990,137 +2405,270 @@ function renderOrderDetail(){
   `;
 }
 
-function prepareReport(orderId){
-  rootNav(
-    "report",
-    3,
-    "Rapport",
-    "Dokumentation & Rechnung"
-  );
-
-  reportOrder.value = String(orderId);
+function openOrderSection(screen,title){
+  const order = data.orders.find(item => item.id === currentOrderId);
+  if(order) openScreen(screen,title,order.title);
 }
 
-function saveMeasurement(){
-  const order =
-    data.orders.find(
-      item => item.id === currentOrderId
-    );
+function prepareReport(orderId){
+  if(reportDirty && !confirm("Ungespeicherte Rapporteingaben verwerfen?")) return;
+  if(rootNav("report",3,"Rapport","Arbeit und Material erfassen") === false) return;
+  fillReportForm(null,orderId);
+}
 
-  if(!order){
+const measureEditor = document.getElementById("measureForm");
+const measureRows = document.getElementById("measureLines");
+const areaFormat = new Intl.NumberFormat("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
+const areaText = n => areaFormat.format(n) + " m²";
+let measureRowId = 0;
+let renderedMeasurementOrder = null;
+let measurementDirty = false;
+
+function canLeaveMeasurement(){
+  return !measurementDirty || !measureEditor.closest(".screen").classList.contains("active") ||
+    confirm("Aufmaß verlassen, ohne die Änderungen zu speichern?");
+}
+
+function measureField(text,input){
+  const label = document.createElement("label");
+  label.append(text,input);
+  return label;
+}
+
+function readMeasureLine(row){
+  const size = Object.fromEntries([...row.querySelectorAll("[data-dimension]")].map(input =>
+    [input.dataset.dimension,Aufmass.parseDecimal(input.value)]));
+  return {
+    kind:row.dataset.kind,
+    shape:row.querySelector(".measure-shape").value,
+    label:row.querySelector(".measure-name").value.trim(),
+    size
+  };
+}
+
+function addMeasureLine(line,focus = false){
+  const key = ++measureRowId;
+  const row = document.createElement("fieldset");
+  const isCutout = line.kind === "deduct";
+  const kindName = isCutout ? "Ausschnitt / Abzug" : "Teilfläche";
+  row.className = "measure-line";
+  row.dataset.kind = line.kind;
+  row.innerHTML = `
+    <legend></legend>
+    <div class="measure-fields">
+      <label>Form<select class="measure-shape"></select></label>
+      <label>Bezeichnung (optional)<input class="measure-name" maxlength="80"></label>
+    </div>
+    <div class="measure-fields measure-dimensions"></div>
+    <div class="measure-line-footer">
+      <span class="measure-line-area"></span>
+      <button class="btn ghost measure-remove" type="button">Entfernen</button>
+    </div>
+  `;
+  const legend = row.querySelector("legend");
+  legend.textContent = kindName;
+  row.querySelector(".measure-remove").setAttribute("aria-label",kindName + " entfernen");
+  const select = row.querySelector("select");
+  for(const [value,spec] of Object.entries(Aufmass.shapes)){
+    select.add(new Option(spec.name,value));
+  }
+  select.value = line.shape;
+  const name = row.querySelector(".measure-name");
+  name.value = line.label;
+  const dimensions = row.querySelector(".measure-dimensions");
+  function paintDimensions(size){
+    dimensions.replaceChildren();
+    for(const [dimension,caption] of Aufmass.shapes[select.value].dimensions){
+      const field = document.createElement("input");
+      field.type = "text";
+      field.inputMode = "decimal";
+      field.autocomplete = "off";
+      field.placeholder = "z. B. 2,50";
+      field.dataset.dimension = dimension;
+      field.id = "measure-" + key + "-" + dimension;
+      field.value = size[dimension] ?? "";
+      dimensions.append(measureField(caption + (select.value === "direct" ? " in m²" : " in m"),field));
+    }
+  }
+  paintDimensions(line.size);
+  select.addEventListener("change",() => {
+    paintDimensions({});
+    measurementDirty = true;
+    updateMeasurePreview();
+  });
+  row.querySelector(".measure-remove").addEventListener("click",() => {
+    row.remove();
+    measurementDirty = true;
+    updateMeasurePreview();
+    (isCutout ? addMeasureCutout : addMeasureArea).focus();
+  });
+  measureRows.append(row);
+  if(focus){
+    measurementDirty = true;
+    updateMeasurePreview();
+    select.focus();
+  }
+}
+
+function updateMeasurePreview(){
+  const rows = [...measureRows.children];
+  const lines = rows.map(readMeasureLine);
+  for(const [index,line] of lines.entries()){
+    const area = Aufmass.lineArea(line);
+    rows[index].querySelector(".measure-line-area").textContent =
+      Number.isFinite(area) ? areaText(area) : "Noch nicht berechnet";
+  }
+  const waste = measureWaste.value.trim() ? Aufmass.parseDecimal(measureWaste.value) : 0;
+  const result = Aufmass.calculate(lines,waste);
+  measureTotals.hidden = Boolean(result.error);
+  const messages = {
+    dimensions:`Position ${(result.index ?? 0) + 1}: Bitte alle Maße größer als null eingeben.`,
+    missing:"Bitte mindestens eine Teilfläche hinzufügen.",
+    deductions:"Die Ausschnitte sind zusammen größer als die Fläche vor Abzug.",
+    waste:"Bitte einen Verschnitt zwischen 0 und 100 % eingeben.",
+    overflow:"Die eingegebenen Werte sind zu groß."
+  };
+  measureHint.textContent = result.error
+    ? messages[result.error]
+    : (measurementDirty ? "Berechnet · noch nicht gespeichert" : "Aufmaß gespeichert");
+  if(!result.error){
+    measureGross.textContent = areaText(result.gross);
+    measureDeductions.textContent = areaText(result.deductions);
+    measureNet.textContent = areaText(result.net);
+    measureMaterial.textContent = areaText(result.material);
+  }
+  return {lines,waste,result,rows};
+}
+
+function saveMeasurement(event){
+  event.preventDefault();
+  const order = data.orders.find(item => item.id === currentOrderId);
+  if(!order) return;
+  const {lines,waste,result,rows} = updateMeasurePreview();
+  if(result.error){
+    if(result.error === "dimensions"){
+      const row = rows[result.index];
+      const invalid = [...row.querySelectorAll("[data-dimension]")]
+        .find(input => !(Aufmass.parseDecimal(input.value) > 0));
+      (invalid ?? row.querySelector("[data-dimension]"))?.focus();
+    }else if(result.error === "waste") measureWaste.focus();
+    else if(result.error === "missing") addMeasureArea.focus();
+    alert(measureHint.textContent);
     return;
   }
 
-  const length =
-    Number(measureLength.value) || 0;
-
-  const width =
-    Number(measureWidth.value) || 0;
-
-  const deduct =
-    Number(measureDeduct.value) || 0;
-
-  order.measurement = {
-    length:length,
-    width:width,
-    deduct:deduct,
-    area:Math.max(0,length * width - deduct),
-    notes:measureNotes.value
-  };
-
-  saveData();
-  renderMeasurement();
-
+  order.measurement = {version:2,lines,waste,notes:measureNotes.value};
+  if(!saveData()) return;
+  measurementDirty = false;
+  updateMeasurePreview();
   alert("Aufmaß gespeichert.");
 }
 
 function renderMeasurement(){
-  const order =
-    data.orders.find(
-      item => item.id === currentOrderId
-    );
-
-  if(!order){
-    return;
-  }
-
-  const measurement =
-    order.measurement || {};
-
-  measureLength.value =
-    measurement.length || "";
-
-  measureWidth.value =
-    measurement.width || "";
-
-  measureDeduct.value =
-    measurement.deduct || 0;
-
-  measureNotes.value =
-    measurement.notes || "";
-
-  measureResult.innerHTML =
-    measurement.area !== undefined
-    ? `
-      Nettofläche:
-      <strong>
-        ${Number(measurement.area).toFixed(2)} m²
-      </strong>
-    `
-    : "Noch kein Aufmaß gespeichert.";
+  const order = data.orders.find(item => item.id === currentOrderId);
+  if(!order || renderedMeasurementOrder === order.id) return;
+  renderedMeasurementOrder = order.id;
+  const sheet = Aufmass.forEditor(order.measurement);
+  measurementDirty = false;
+  measureRows.replaceChildren();
+  sheet.lines.forEach(line => addMeasureLine(line));
+  measureWaste.value = sheet.waste;
+  measureNotes.value = sheet.notes ?? "";
+  updateMeasurePreview();
 }
 
-function addPhotos(event){
-  const order =
-    data.orders.find(
-      item => item.id === currentOrderId
-    );
+measureEditor.addEventListener("submit",saveMeasurement);
+measureEditor.addEventListener("input",event => {
+  // Select changes rebuild dimension fields in their own change handler.
+  if(event.target.matches("select")) return;
+  measurementDirty = true;
+  updateMeasurePreview();
+});
+addMeasureArea.addEventListener("click",() => addMeasureLine(Aufmass.blank("add"),true));
+addMeasureCutout.addEventListener("click",() => addMeasureLine(Aufmass.blank("deduct"),true));
 
-  if(!order){
-    return;
-  }
-
-  const files =
-    [...event.target.files].slice(0,6);
-
-  files.forEach(file => {
+function readLocalPhoto(file){
+  return new Promise((resolve,reject) => {
     const reader = new FileReader();
-
-    reader.onload = result => {
-      order.photos = order.photos || [];
-
-      order.photos.push(
-        result.target.result
-      );
-
-      saveData();
-      renderPhotos();
-    };
-
+    reader.onerror = reject;
+    reader.onload = () => validPhoto(reader.result) ? resolve(reader.result) : reject();
     reader.readAsDataURL(file);
   });
 }
 
-function renderPhotos(){
-  const order =
-    data.orders.find(
-      item => item.id === currentOrderId
-    );
-
-  if(!order){
-    return;
+async function optimizePhoto(file){
+  if(file.size > 18 * 1024 * 1024) throw new Error("Foto zu groß");
+  const original = await readLocalPhoto(file);
+  // Keep small files, including unsupported native formats, unchanged.
+  if(file.size <= 350 * 1024) return original;
+  if(!/^image\/(jpeg|png|webp|avif)$/i.test(file.type)){
+    if(file.size <= 950 * 1024) return original;
+    throw new Error("Fotoformat");
   }
+  const image = new Image();
+  image.src = original;
+  await image.decode();
+  if(!image.naturalWidth || !image.naturalHeight) throw new Error("Unlesbares Foto");
+  const factor = Math.min(1,1400 / Math.max(image.naturalWidth,image.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1,Math.round(image.naturalWidth * factor));
+  canvas.height = Math.max(1,Math.round(image.naturalHeight * factor));
+  const context = canvas.getContext("2d",{alpha:false});
+  if(!context) throw new Error("Fotooptimierung nicht verfügbar");
+  context.fillStyle = "#fff";
+  context.fillRect(0,0,canvas.width,canvas.height);
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  const smaller = canvas.toDataURL("image/jpeg",.76);
+  const result = validPhoto(smaller) && smaller.length < original.length ? smaller : original;
+  if(result.length > 1300000) throw new Error("Foto zu groß");
+  return result;
+}
 
-  photoGrid.innerHTML =
-    (order.photos || []).map((photo,index) => `
-      <div class="photo">
+async function addPhotos(event){
+  const input = event.target;
+  const orderId = currentOrderId;
+  const selected = Array.from(input.files);
+  const files = selected.slice(0,6);
+  input.value = "";
+  if(!files.length || !data.orders.some(order => order.id === orderId)) return;
+  input.disabled = true;
+  try{
+    const images = [];
+    // Process sequentially so several large phone photos do not fill memory at once.
+    for(const file of files){
+      try{images.push(await optimizePhoto(file));}catch{/* report skipped files below */}
+    }
+    const order = data.orders.find(item => item.id === orderId);
+    if(!order) return;
+    if(images.length){
+      order.photos = [...(order.photos || []),...images];
+      if(!saveData()) return;
+    }
+    if(images.length < selected.length){
+      alert(`${selected.length-images.length} Foto(s) nicht hinzugefügt. Maximal 6 pro Auswahl; für große Dateien möglichst JPG oder PNG verwenden.`);
+    }
+  }finally{
+    input.disabled = false;
+  }
+}
 
-        <img src="${photo}"
-          alt="Baustellenfoto ${index + 1}">
+function removePhoto(orderId,index){
+  const order = data.orders.find(item => item.id === orderId);
+  if(!order?.photos?.[index] || orderId !== currentOrderId ||
+     !confirm("Dieses Baustellenfoto endgültig entfernen?")) return;
+  order.photos = order.photos.filter((_,position) => position !== index);
+  saveData();
+}
 
-      </div>
-    `).join("") ||
-    `<p class="note">Noch keine Fotos.</p>`;
+function renderPhotos(){
+  const order = data.orders.find(item => item.id === currentOrderId);
+  if(!order) return;
+  photoGrid.innerHTML = (order.photos || []).map((photo,index) => validPhoto(photo) ? `
+    <div class="photo">
+      <img src="${photo}" alt="Baustellenfoto ${index + 1}" loading="lazy">
+      <button type="button" class="btn ghost" aria-label="Foto ${index + 1} entfernen"
+        onclick="removePhoto(${order.id},${index})">Entfernen</button>
+    </div>` : "").join("") || '<p class="note">Noch keine Fotos.</p>';
 }
 
 function saveChecklist(){
@@ -2142,7 +2690,7 @@ function saveChecklist(){
       checkbox.checked;
   });
 
-  saveData();
+  if(!saveData()) return;
   alert("Checkliste gespeichert.");
 }
 
@@ -2168,14 +2716,9 @@ function renderChecklist(){
   });
 }
 
-function speechDemo(){
-  reportText.value =
-    "Bestehende Dachrinne demontiert und fachgerecht entsorgt. Anschließend wurden 8 Meter Zinkrinne 333 sowie zwei Ablaufstutzen montiert. Zwei Mitarbeiter waren jeweils fünf Stunden im Einsatz.";
-}
-
 function addMaterialRow(
   name="",
-  quantity=1,
+  quantity=0,
   unit="Stk.",
   purchasePrice=0
 ){
@@ -2222,9 +2765,13 @@ function addMaterialRow(
       value="${purchasePrice}"
       oninput="updateMaterialSummary()">
 
+    <button type="button" class="btn ghost" onclick="saveMaterialTemplate(this.closest('.material-row'))">
+      Als Materialvorlage merken
+    </button>
     <button class="btn danger small"
       onclick="
         this.closest('.material-row').remove();
+        paintReportStatus();
         updateMaterialSummary();
       ">
 
@@ -2237,36 +2784,65 @@ function addMaterialRow(
   updateMaterialSummary();
 }
 
+function readMaterialRow(row){
+  return {
+    name:row.querySelector(".material-name").value.trim(),
+    quantity:readNumber(row.querySelector(".material-quantity"),0,0),
+    unit:row.querySelector(".material-unit").value.trim() || "Stk.",
+    purchasePrice:readNumber(row.querySelector(".material-price"),0,0)
+  };
+}
+
 function getMaterials(){
-  return [
-    ...document.querySelectorAll(
-      ".material-row"
-    )
-  ].map(row => ({
-    name:
-      row.querySelector(
-        ".material-name"
-      ).value || "Material",
+  return [...document.querySelectorAll(".material-row")].map(readMaterialRow);
+}
 
-    quantity:
-      Number(
-        row.querySelector(
-          ".material-quantity"
-        ).value
-      ) || 0,
+function saveMaterialTemplate(row){
+  const {name,unit,purchasePrice} = readMaterialRow(row);
+  if(!name || !Number.isFinite(purchasePrice) || purchasePrice <= 0){
+    alert("Bitte eine Bezeichnung und einen positiven Einkaufspreis für die Vorlage eintragen.");
+    return;
+  }
+  const matches = data.materialCatalog.find(item =>
+    item.name.toLowerCase() === name.toLowerCase() && item.unit.toLowerCase() === unit.toLowerCase());
+  if(matches && !confirm(`Einkaufspreis der Vorlage „${name}“ aktualisieren?`)) return;
+  const item = {id:matches?.id ?? nextRecordId(data.materialCatalog),name,unit,purchasePrice};
+  if(saveData({...data,materialCatalog:data.materialCatalog.filter(row => row.id !== item.id).concat(item)})){
+    alert("Materialvorlage gespeichert.");
+  }
+}
 
-    unit:
-      row.querySelector(
-        ".material-unit"
-      ).value || "Stk.",
+function renderMaterialCatalog(){
+  materialCatalogList.innerHTML = data.materialCatalog.length
+    ? data.materialCatalog.slice().sort((a,b) => a.name.localeCompare(b.name,"de")).map(item => `
+      <div class="item"><strong>${esc(item.name)}</strong>
+        <p>${euro(item.purchasePrice)} je ${esc(item.unit)} netto</p>
+        <div class="btnrow">
+          <button type="button" class="btn secondary" onclick="useMaterialTemplate(${item.id})">Übernehmen</button>
+          <button type="button" class="btn ghost" onclick="removeMaterialTemplate(${item.id})">Löschen</button>
+        </div>
+      </div>`).join("")
+    : '<p class="note">Noch keine Vorlagen. Du kannst eine ausgefüllte Materialposition als Vorlage merken.</p>';
+}
 
-    purchasePrice:
-      Number(
-        row.querySelector(
-          ".material-price"
-        ).value
-      ) || 0
-  }));
+function useMaterialTemplate(id){
+  const item = data.materialCatalog.find(entry => entry.id === id);
+  if(!item) return;
+  const rows = [...materialRows.children];
+  if(rows.length === 1){
+    const first = readMaterialRow(rows[0]);
+    if(!first.name && first.quantity === 0 && first.purchasePrice === 0 && first.unit === "Stk."){
+      rows[0].remove();
+    }
+  }
+  addMaterialRow(item.name,1,item.unit,item.purchasePrice);
+  paintReportStatus();
+  materialRows.lastElementChild.querySelector(".material-quantity").focus();
+}
+
+function removeMaterialTemplate(id){
+  if(!data.materialCatalog.some(item => item.id === id) || !confirm("Diese Materialvorlage löschen? Gespeicherte Rapporte bleiben erhalten.")) return;
+  saveData({...data,materialCatalog:data.materialCatalog.filter(item => item.id !== id)});
 }
 
 function setMarkup(value,button){
@@ -2280,12 +2856,13 @@ function setMarkup(value,button){
   });
 
   button.classList.add("active");
+  paintReportStatus();
   updateMaterialSummary();
 }
 
 function setCustomMarkup(){
-  markup =
-    Number(customMarkup.value) || 0;
+  markup = readNumber(customMarkup,0,0);
+  paintReportStatus();
 
   document.querySelectorAll(
     ".chip"
@@ -2298,6 +2875,11 @@ function setCustomMarkup(){
 
 function updateMaterialSummary(){
   const materials = getMaterials();
+  if(!Number.isFinite(markup) || markup < 0 || markup > 100 ||
+     materials.some(row => !Number.isFinite(row.quantity) || !Number.isFinite(row.purchasePrice))){
+    materialSummary.textContent = "Bitte Materialwerte und Aufschlag prüfen (0–100 %).";
+    return;
+  }
 
   const purchaseTotal =
     materials.reduce(
@@ -2309,8 +2891,7 @@ function updateMaterialSummary(){
     );
 
   const saleTotal =
-    purchaseTotal *
-    (1 + markup / 100);
+    materials.reduce((sum,row) => sum + saleCents(row,markup),0) / 100;
 
   materialSummary.innerHTML = `
     Material-Einkauf:
@@ -2338,100 +2919,225 @@ function updateMaterialSummary(){
   `;
 }
 
-function createInvoice(){
-  if(!reportOrder.value){
-    alert(
-      "Bitte zuerst einen Auftrag anlegen."
-    );
+function nextRecordId(rows){
+  const used = new Set(rows.map(item => item.id));
+  let id = Date.now();
+  while(used.has(id)) id++;
+  return id;
+}
 
+function readReportDraft(){
+  const order = data.orders.find(item => String(item.id) === reportOrder.value);
+  const old = data.reports.find(item => item.id === editingReportId);
+  const materials = getMaterials().filter(row =>
+    row.name || row.quantity !== 0 || row.purchasePrice !== 0);
+  const workerCount = draftTimeIds.size ? 0 : readNumber(workers,0,0);
+  const hoursEach = draftTimeIds.size ? 0 : readNumber(hours,0,0);
+  const rate = readNumber(hourlyRate,0,0);
+  const travel = readNumber(travelCost,0,0);
+  if(!order){
+    alert("Bitte zuerst eine Baustelle auswählen.");
+    return null;
+  }
+  const chosen = chosenReportTimes(order.id);
+  if(chosen.missing){
+    alert("Mindestens ein Zeiteintrag ist nicht mehr verfügbar oder bereits abgerechnet. Bitte die Auswahl erneuern.");
+    return null;
+  }
+  if(old && (!isReportDraft(old) || old.orderId !== order.id)){
+    alert("Dieser Rapport kann nicht mehr geändert werden.");
+    return null;
+  }
+  if(!Number.isSafeInteger(workerCount) || ![hoursEach,rate,travel,markup].every(Number.isFinite) ||
+     markup < 0 || markup > 100 ||
+     materials.some(item => !Number.isFinite(item.quantity) || !Number.isFinite(item.purchasePrice))){
+    alert("Bitte gültige, nichtnegative Zahlen eingeben. Der Materialaufschlag darf maximal 100 % betragen.");
+    return null;
+  }
+  return {
+    id:old?.id ?? nextRecordId(data.reports),
+    orderId:order.id,
+    text:reportText.value.trim(),
+    workerCount,hoursEach,rate,travel,materials,markup,
+    ...(chosen.rows.length ? {timeIds:chosen.rows.map(row => row.id),timeMinutes:chosen.minutes} : {}),
+    date:old?.date ?? new Date().toISOString(),
+    updated:new Date().toISOString(),
+    status:"draft"
+  };
+}
+
+function isReportDraft(report){
+  return report.status === "draft" &&
+    !data.invoices.some(invoice => invoice.reportId === report.id);
+}
+
+function saveReportDraft(){
+  const report = readReportDraft();
+  if(!report) return;
+  if(!report.text && !report.workerCount && !report.hoursEach && !report.timeMinutes &&
+     !report.rate && !report.travel && !report.materials.length){
+    alert("Bitte mindestens einen Text, Arbeitszeit oder Material erfassen.");
     return;
   }
+  const candidate = {...data,reports:data.reports.filter(item => item.id !== report.id).concat(report)};
+  if(!saveData(candidate)) return;
+  editingReportId = report.id;
+  reportDirty = false;
+  renderReportControls();
+  alert("Rapport als Entwurf gespeichert. Es wurde keine Rechnung erstellt.");
+}
 
-  const materials =
-    getMaterials();
+function renderReportControls(){
+  const drafts = data.reports.filter(isReportDraft).slice().reverse();
+  reportDraftList.innerHTML = drafts.length ? drafts.map(report => {
+    const order = data.orders.find(item => item.id === report.orderId);
+    return `
+      <div class="item">
+        <strong>${esc(order?.title ?? "Baustelle nicht mehr vorhanden")}</strong>
+        <p>${esc((report.text || "Material- oder Zeiterfassung").slice(0,120))}</p>
+        <div class="btnrow">
+          <button type="button" class="btn secondary" onclick="openReportDraft(${report.id})">Bearbeiten</button>
+          <button type="button" class="btn ghost" onclick="deleteReportDraft(${report.id})">Löschen</button>
+        </div>
+      </div>`;
+  }).join("") : '<p class="note">Noch keine offenen Rapporte.</p>';
+  const current = drafts.find(report => report.id === editingReportId);
+  reportOrder.disabled = Boolean(current);
+  renderReportTimes();
+  reportEditorTitle.textContent = current ? "Rapport bearbeiten" : "Neuer Rapport";
+  reportDraftStatus.textContent = current
+    ? (reportDirty ? "Entwurf · ungespeicherte Änderungen" : "Entwurf gespeichert")
+    : (reportDirty ? "Noch nicht gespeichert" : "");
+}
 
-  const workerCount =
-    Number(workers.value) || 0;
+function paintReportStatus(){
+  reportDirty = true;
+  reportDraftStatus.textContent = "Noch nicht gespeicherte Änderungen";
+}
 
-  const hoursEach =
-    Number(hours.value) || 0;
+function fillReportForm(report = null,orderId = ""){
+  editingReportId = report?.id ?? null;
+  reportOrder.value = String(report?.orderId ?? orderId);
+  draftTimeIds = new Set(report?.timeIds ?? []);
+  reportText.value = report?.text ?? "";
+  workers.value = report?.workerCount || "";
+  hours.value = report?.hoursEach || "";
+  hourlyRate.value = report?.rate || "";
+  travelCost.value = report?.travel || "";
+  markup = report?.markup ?? 25;
+  const chips = [...document.querySelectorAll("#report .chip")];
+  const known = chips.find(chip => Number(chip.dataset.markup) === markup);
+  chips.forEach(chip => chip.classList.toggle("active",chip === known));
+  customMarkup.value = known ? "" : markup;
+  materialRows.replaceChildren();
+  if(report?.materials.length){
+    report.materials.forEach(row => addMaterialRow(row.name,row.quantity,row.unit,row.purchasePrice));
+  }else{
+    addMaterialRow("",0,"Stk.",0);
+  }
+  reportDirty = false;
+  renderReportControls();
+}
 
-  const rate =
-    Number(hourlyRate.value) || 0;
+function resetReportForm(){
+  if(reportDirty && !confirm("Ungespeicherte Rapporteingaben verwerfen?")) return;
+  fillReportForm();
+}
 
-  const travel =
-    Number(travelCost.value) || 0;
+function openReportDraft(id){
+  const report = data.reports.find(item => item.id === id);
+  if(!report || !isReportDraft(report)) return;
+  if(!data.orders.some(order => order.id === report.orderId)){
+    alert("Dieser Entwurf gehört zu einer Baustelle, die nicht mehr vorhanden ist.");
+    return;
+  }
+  if(reportDirty && !confirm("Ungespeicherte Rapporteingaben verwerfen?")) return;
+  if(rootNav("report",3,"Rapport","Arbeit und Material erfassen") === false) return;
+  fillReportForm(report);
+  reportEditorTitle.scrollIntoView({block:"start"});
+}
 
-  const labor =
-    workerCount *
-    hoursEach *
-    rate;
+function deleteReportDraft(id){
+  const report = data.reports.find(item => item.id === id);
+  if(!report || !isReportDraft(report) || !confirm("Diesen Rapportentwurf endgültig löschen?")) return;
+  if(!saveData({...data,reports:data.reports.filter(item => item.id !== id)})) return;
+  if(id === editingReportId) fillReportForm();
+}
 
-  const purchaseTotal =
-    materials.reduce(
-      (sum,item) =>
-        sum +
-        item.quantity *
-        item.purchasePrice,
-      0
-    );
-
-  const materialSale =
-    purchaseTotal *
-    (1 + markup / 100);
-
-  const net =
-    labor +
-    materialSale +
-    travel;
-
-  const vat =
-    net * 0.19;
-
-  const gross =
-    net + vat;
-
-  const report = {
-    id:Date.now(),
-    orderId:Number(reportOrder.value),
-    text:reportText.value,
-    workerCount:workerCount,
-    hoursEach:hoursEach,
-    rate:rate,
-    travel:travel,
-    materials:materials,
-    markup:markup,
-    date:new Date().toISOString()
-  };
-
-  data.reports.push(report);
+function createInvoice(){
+  const report = readReportDraft();
+  if(!report) return;
+  const order = data.orders.find(item => item.id === report.orderId);
+  const customer = data.customers.find(item => item.id === order.customerId);
+  if(!customer){
+    alert("Die ausgewählte Baustelle hat keinen gespeicherten Kunden.");
+    return;
+  }
+  if((report.timeMinutes && report.rate <= 0) ||
+     (report.hoursEach > 0 && (report.workerCount === 0 || report.rate === 0)) ||
+     report.materials.some(item => item.quantity === 0 || !item.name.trim() || item.purchasePrice === 0)){
+    alert("Vor dem Abrechnen bitte Arbeitszeit und Materialpositionen vollständig eingeben.");
+    return;
+  }
+  const {workerCount,hoursEach,rate,travel,materials,markup:reportMarkup} = report;
+  const laborHours = report.timeMinutes ? report.timeMinutes / 60 : workerCount * hoursEach;
+  const laborCents = cents(laborHours * rate);
+  const purchaseCents = materials.reduce((sum,row) => sum + cents(row.quantity * row.purchasePrice),0);
+  const materialCents = materials.reduce((sum,row) => sum + saleCents(row,reportMarkup),0);
+  const travelCents = cents(travel);
+  const netCents = laborCents + materialCents + travelCents;
+  const vatCents = Math.round(netCents * 19 / 100);
+  if(netCents <= 0 || !Number.isSafeInteger(netCents + vatCents)){
+    alert("Bitte mindestens eine abrechenbare Position mit gültigem Betrag eingeben.");
+    return;
+  }
+  const number = data.settings.nextInvoiceNumber;
+  if(!validId(number) || number >= Number.MAX_SAFE_INTEGER ||
+     data.invoices.some(invoice => invoice.number === number)){
+    alert("Bitte eine gültige, noch nicht vergebene Rechnungsnummer in den Firmendaten einstellen.");
+    return;
+  }
+  const gross = (netCents + vatCents) / 100;
+  const timeConfirm = report.timeMinutes ? ` Darin: ${Zeit.format(report.timeMinutes)} zum Satz von ${euro(rate)} netto je Stunde.` : "";
+  if(!confirm(`Rechnung ${number} für „${order.title}“ über ${euro(gross)} brutto erstellen?${timeConfirm}`)) return;
+  report.status = "billed";
 
   const invoice = {
-    id:Date.now() + 1,
-    number:data.settings.nextInvoiceNumber++,
-    orderId:Number(reportOrder.value),
-    reportId:report.id,
-    labor:labor,
-    materialPurchase:purchaseTotal,
-    materialSale:materialSale,
-    travel:travel,
-    materials:materials,
-    markup:markup,
-    net:net,
-    vat:vat,
-    gross:gross,
+    id:nextRecordId(data.invoices),number,
+    orderId:order.id,reportId:report.id,
+    labor:laborCents / 100,
+    ...(report.timeMinutes ? {timeMinutes:report.timeMinutes,timeRate:rate} : {}),
+    materialPurchase:purchaseCents / 100,
+    materialSale:materialCents / 100,
+    travel:travelCents / 100,
+    materials:materials.map(row => ({...row,lineTotal:saleCents(row,reportMarkup) / 100})),
+    markup:reportMarkup,
+    net:netCents / 100,
+    vat:vatCents / 100,
+    gross,
+    details:{
+      orderTitle:order.title,
+      customerName:customer.name,
+      customerAddress:customer.address,
+      companyName:data.settings.companyName,
+      companyAddress:data.settings.companyAddress,
+      taxNumber:data.settings.taxNumber,
+      vatId:data.settings.vatId,
+      bankInfo:data.settings.bankInfo,
+      paymentDays:data.settings.paymentDays
+    },
     date:new Date().toISOString(),
     status:"Offen"
   };
-
-  data.invoices.push(invoice);
-
-  saveData();
-
-  alert(
-    "Rapport gespeichert und Rechnung erstellt."
-  );
-
+  const candidate = {
+    ...data,
+    settings:{...data.settings,nextInvoiceNumber:number+1},
+    reports:data.reports.filter(item => item.id !== report.id).concat(report),
+    invoices:[...data.invoices,invoice]
+  };
+  if(!saveData(candidate)) return;
+  fillReportForm();
+  alert("Rechnung erstellt.");
   openInvoice(invoice.id);
 }
 
@@ -2474,12 +3180,15 @@ function renderCustomers(){
         Noch keine Kunden gespeichert.
       </p>`;
 
+  const selectedCustomer = orderCustomer.value;
   orderCustomer.innerHTML =
+    '<option value="">Bitte Kunde wählen</option>' +
     data.customers.map(customer => `
       <option value="${customer.id}">
         ${esc(customer.name)}
       </option>
     `).join("");
+  orderCustomer.value = data.customers.some(item => String(item.id) === selectedCustomer) ? selectedCustomer : "";
 }
 
 function renderOrders(){
@@ -2487,18 +3196,15 @@ function renderOrders(){
     (orderSearch?.value || "")
       .toLowerCase();
 
-  const orders =
-    data.orders.filter(order =>
-      (
-        order.title +
-        " " +
-        order.description +
-        " " +
-        order.address
-      )
-      .toLowerCase()
-      .includes(query)
-    );
+  const byCustomer = new Map(data.customers.map(customer => [customer.id,customer.name]));
+  const filter = orderFilter.value;
+  const orders = data.orders.filter(order => {
+    const matchesText = [order.title,order.description,order.address,byCustomer.get(order.customerId)]
+      .join(" ").toLowerCase().includes(query);
+    const matchesStatus = !filter || (filter === "open"
+      ? !["Abgeschlossen","Bezahlt"].includes(order.status) : order.status === filter);
+    return matchesText && matchesStatus;
+  });
 
   orderList.innerHTML =
     orders.map(order => {
@@ -2546,22 +3252,24 @@ function renderOrders(){
       Noch keine Aufträge gespeichert.
     </p>`;
 
+  const selectedOrder = reportOrder.value;
   reportOrder.innerHTML =
+    '<option value="">Bitte Auftrag wählen</option>' +
     data.orders.map(order => `
       <option value="${order.id}">
         ${esc(order.title)}
       </option>
     `).join("");
 
+  reportOrder.value = data.orders.some(item => String(item.id) === selectedOrder) ? selectedOrder : "";
+
+  const openOrders = data.orders.filter(order => !["Abgeschlossen","Bezahlt"].includes(order.status));
+  const priorities = {Hoch:2,Normal:1,Niedrig:0};
+  openOrders.sort((a,b) => (priorities[b.priority] ?? 0) - (priorities[a.priority] ?? 0) || b.id - a.id);
+  homeWorkSummary.textContent =
+    `Offene Aufträge: ${openOrders.length} · Rapportentwürfe: ${data.reports.filter(isReportDraft).length} · Offene Rechnungen: ${data.invoices.filter(invoice => invoice.status !== "Bezahlt").length}`;
   homeOrders.innerHTML =
-    data.orders
-      .filter(order =>
-        ![
-          "Abgeschlossen",
-          "Bezahlt"
-        ].includes(order.status)
-      )
-      .slice(0,3)
+    openOrders.slice(0,5)
       .map(order => `
         <div class="item"
           onclick="openOrder(${order.id})">
@@ -2584,8 +3292,8 @@ function renderOrders(){
 function renderInvoices(){
   invoiceList.innerHTML =
     data.invoices
-      .slice()
-      .reverse()
+      .filter(invoice => !invoiceFilter.value || invoice.status === invoiceFilter.value)
+      .sort((a,b) => b.number - a.number)
       .map(invoice => {
         const order =
           data.orders.find(
@@ -2608,9 +3316,9 @@ function renderInvoices(){
             </strong>
 
             <p>
-              ${esc(customer?.name || "")}
+              ${esc(invoice.details?.customerName ?? customer?.name ?? "")}
               ·
-              ${esc(order?.title || "")}
+              ${esc(invoice.details?.orderTitle ?? order?.title ?? "")}
             </p>
 
             <p>
@@ -2634,7 +3342,7 @@ function renderInvoices(){
         `;
       }).join("") ||
       `<p class="note">
-        Noch keine Rechnungen erstellt.
+        Keine passenden Rechnungen.
       </p>`;
 }
 
@@ -2669,6 +3377,7 @@ function renderInvoiceDetail(){
       item => item.id === order.customerId
     );
 
+  const settings = invoice.details || data.settings;
   const invoiceDate =
     new Date(invoice.date);
 
@@ -2677,7 +3386,7 @@ function renderInvoiceDetail(){
 
   dueDate.setDate(
     dueDate.getDate() +
-    (Number(data.settings.paymentDays) || 14)
+    (Number(settings.paymentDays ?? 14))
   );
 
   box.innerHTML = `
@@ -2685,25 +3394,25 @@ function renderInvoiceDetail(){
 
       <p>
         <strong>
-          ${esc(data.settings.companyName)}
+          ${esc(settings.companyName)}
         </strong>
         <br>
 
-        ${esc(data.settings.companyAddress)}
+        ${esc(settings.companyAddress)}
         <br>
 
         ${
-          data.settings.taxNumber
+          settings.taxNumber
           ? "Steuernummer: " +
-            esc(data.settings.taxNumber) +
+            esc(settings.taxNumber) +
             "<br>"
           : ""
         }
 
         ${
-          data.settings.vatId
+          settings.vatId
           ? "USt-IdNr.: " +
-            esc(data.settings.vatId)
+            esc(settings.vatId)
           : ""
         }
       </p>
@@ -2712,11 +3421,11 @@ function renderInvoiceDetail(){
 
       <p>
         <strong>
-          ${esc(customer?.name || "")}
+          ${esc(invoice.details?.customerName ?? customer?.name ?? "")}
         </strong>
         <br>
 
-        ${esc(customer?.address || "")}
+        ${esc(invoice.details?.customerAddress ?? customer?.address ?? "")}
       </p>
 
       <h2>
@@ -2739,7 +3448,9 @@ function renderInvoiceDetail(){
         </tr>
 
         <tr>
-          <td>Arbeitszeit</td>
+          <td>Arbeitszeit${invoice.timeMinutes && Number.isFinite(invoice.timeRate)
+            ? `<br><span class="note">${Zeit.format(invoice.timeMinutes)} × ${euro(invoice.timeRate)} je Stunde</span>`
+            : ""}</td>
           <td>${euro(invoice.labor)}</td>
         </tr>
 
@@ -2760,9 +3471,9 @@ function renderInvoiceDetail(){
 
             <td>
               ${euro(
-                material.quantity *
-                material.purchasePrice *
-                (1 + invoice.markup / 100)
+                material.lineTotal ?? (
+                  material.quantity * material.purchasePrice * (1 + invoice.markup / 100)
+                )
               )}
             </td>
 
@@ -2796,7 +3507,7 @@ function renderInvoiceDetail(){
       </div>
 
       <p class="note">
-        ${esc(data.settings.bankInfo)}
+        ${esc(settings.bankInfo)}
       </p>
 
       <div class="btnrow no-print">
@@ -2845,11 +3556,13 @@ function toggleInvoiceStatus(id){
       item => item.id === invoice.orderId
     );
 
-  if(
-    order &&
-    invoice.status === "Bezahlt"
-  ){
-    order.status = "Bezahlt";
+  if(order){
+    const related = data.invoices.filter(item => item.orderId === order.id);
+    if(related.every(item => item.status === "Bezahlt")){
+      order.status = "Bezahlt";
+    }else if(order.status === "Bezahlt"){
+      order.status = "Abgeschlossen";
+    }
   }
 
   saveData();
@@ -2857,27 +3570,39 @@ function toggleInvoiceStatus(id){
 }
 
 function saveCompanySettings(){
+  const days = readNumber(paymentDays,0,14);
+  const next = readNumber(nextInvoiceNumber,1,1001);
+  if(!validDays(days) || !validId(next) ||
+     next >= Number.MAX_SAFE_INTEGER || data.invoices.some(invoice => invoice.number >= next)){
+    alert("Bitte ein gültiges Zahlungsziel und eine Rechnungsnummer oberhalb der bisher vergebenen Nummern eingeben.");
+    return;
+  }
   data.settings = {
     companyName:companyName.value,
     companyAddress:companyAddress.value,
     taxNumber:taxNumber.value,
     vatId:vatId.value,
     bankInfo:bankInfo.value,
-    paymentDays:
-      Number(paymentDays.value) || 14,
-    nextInvoiceNumber:
-      Number(nextInvoiceNumber.value) ||
-      1001
+    paymentDays:days,
+    nextInvoiceNumber:next
   };
 
-  saveData();
+  if(!saveData()) return;
 
   alert("Firmendaten gespeichert.");
 }
 
 function exportData(){
+  let backup = JSON.stringify(data,null,2);
+  try{
+    const current = localStorage.getItem(STORAGE_KEY);
+    if(storageLocked || current !== rawAtLoad) backup = current ?? JSON.stringify(freshData(),null,2);
+  }catch{
+    alert("Der Browserspeicher kann nicht gelesen werden.");
+    return;
+  }
   const file = new Blob(
-    [JSON.stringify(data,null,2)],
+    [backup],
     {type:"application/json"}
   );
 
@@ -2892,37 +3617,48 @@ function exportData(){
   link.download =
     "spengleros-sicherung.json";
 
+  document.body.append(link);
   link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
 
-  URL.revokeObjectURL(url);
+function resetReplacementEditors(){
+  currentOrderId = currentCustomerId = currentInvoiceId = null;
+  fillReportForm();
+  resetStockInputs();
+  resetTeamInputs();
+  measurementDirty = false;
+  renderedMeasurementOrder = null;
+  for(const field of [customerName,customerAddress,customerPhone,customerEmail,orderTitle,orderAddress,orderDescription]){
+    field.value = "";
+  }
 }
 
 function importData(event){
-  const file =
-    event.target.files[0];
+  const input = event.target;
+  const file = input.files[0];
+  input.value = "";
+  if(!file) return;
 
-  if(!file){
-    return;
-  }
-
-  const reader =
-    new FileReader();
-
-  reader.onload = result => {
+  const reader = new FileReader();
+  reader.onerror = () => alert("Die Sicherungsdatei konnte nicht gelesen werden.");
+  reader.onload = () => {
+    let candidate;
     try{
-      data =
-        JSON.parse(result.target.result);
-
-      saveData();
-
-      alert("Daten importiert.");
+      candidate = validateBackup(JSON.parse(reader.result));
     }catch{
-      alert(
-        "Ungültige Sicherungsdatei."
-      );
+      alert("Ungültige SpenglerOS-Sicherung. Die bisherigen Daten bleiben unverändert.");
+      return;
     }
+    const entries = `${candidate.customers.length} Kunden, ${candidate.orders.length} Aufträge, ${candidate.reports.length} Rapporte, ${candidate.invoices.length} Rechnungen, ${candidate.stock.items.length} Lagerartikel und ${candidate.staff.entries.length} Zeiteinträge`;
+    if(!confirm(`Sicherung mit ${entries} einspielen? Der aktuelle Datenbestand wird ersetzt. Ungespeicherte Eingaben gehen verloren.`)) return;
+    if(!saveData(candidate,true)) return;
+    resetReplacementEditors();
+    clearCloudBaselines();
+    rootNav("home",0,"SpenglerOS","Baustellen, Material und Zeiten im Blick");
+    alert("Daten importiert.");
   };
-
   reader.readAsText(file);
 }
 
@@ -2933,104 +3669,68 @@ function deleteAllData(){
     return;
   }
 
-  localStorage.removeItem(
-    "spenglerosData"
-  );
+  try{
+    if(localStorage.getItem(STORAGE_KEY) !== rawAtLoad){
+      storageNotice.hidden = false;
+      alert("Die Daten wurden in einem anderen Tab geändert und nicht gelöscht. Bitte neu laden.");
+      return;
+    }
+    localStorage.removeItem(STORAGE_KEY);
+    clearCloudBaselines();
+  }catch{
+    alert("Die Daten konnten nicht gelöscht werden.");
+    return;
+  }
 
   location.reload();
 }
 
+const oneDecimal = new Intl.NumberFormat("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
+
 function calculateGutter(){
-  const area =
-    Number(roofArea.value) || 0;
-
-  const drains =
-    Math.max(
-      1,
-      Number(drainCount.value) || 1
-    );
-
-  const areaPerDrain =
-    area / drains;
-
-  gutterResult.innerHTML = `
-    Dachfläche je Ablauf:
-    <strong>
-      ${areaPerDrain.toFixed(1)} m²
-    </strong>
-    <br>
-
-    ${
-      areaPerDrain <= 50
-      ? "Kleinere Dimension prüfen."
-      : areaPerDrain <= 100
-      ? "Mittlere Dimension prüfen."
-      : "Größere Dimension oder zusätzlichen Ablauf prüfen."
-    }
-  `;
+  const area = readNumber(roofArea,Number.MIN_VALUE);
+  const drains = readNumber(drainCount,1);
+  if(!Number.isFinite(area) || !Number.isSafeInteger(drains)){
+    gutterResult.textContent = "Bitte eine positive Dachfläche und eine ganze Anzahl Abläufe eingeben.";
+    return;
+  }
+  gutterResult.innerHTML = `Dachfläche je Ablauf: <strong>${oneDecimal.format(area/drains)} m²</strong><br>
+    <small>Gleichmäßige Flächenaufteilung, keine Bemessung der Entwässerung.</small>`;
 }
 
 function calculateSeam(){
-  const width =
-    Number(facadeWidth.value) || 0;
-
-  const height =
-    Number(facadeHeight.value) || 0;
-
-  const pan =
-    (Number(panWidth.value) || 430) /
-    1000;
-
-  const waste =
-    (Number(wastePercent.value) || 0) /
-    100;
-
-  const pans =
-    Math.ceil(width / pan);
-
-  const area =
-    width * height;
-
+  const width = readNumber(facadeWidth,Number.MIN_VALUE);
+  const height = readNumber(facadeHeight,Number.MIN_VALUE);
+  const visibleWidth = readNumber(panWidth,Number.MIN_VALUE) / 1000;
+  const waste = readNumber(wastePercent,0,0);
+  const ratio = width / visibleWidth;
+  const rounded = Math.round(ratio);
+  const pans = Math.abs(ratio-rounded) <= 8 * Number.EPSILON * ratio ? rounded : Math.ceil(ratio);
+  const area = width * height;
+  const estimate = area * (1+waste/100);
+  if(!Number.isSafeInteger(pans) || pans < 1 || !Number.isFinite(estimate) ||
+     !Number.isFinite(pans*height) || !Number.isFinite(waste) || waste > 100){
+    seamResult.textContent = "Bitte positive Maße, eine Sichtbreite und 0–100 % Verschnitt eingeben.";
+    return;
+  }
   seamResult.innerHTML = `
-    Scharen:
-    <strong>${pans}</strong>
-    <br>
-
-    Nettofläche:
-    <strong>
-      ${area.toFixed(2)} m²
-    </strong>
-    <br>
-
-    Material inklusive Verschnitt:
-    <strong>
-      ${(area * (1 + waste)).toFixed(2)} m²
-    </strong>
-    <br>
-
-    Gesamte Scharenlänge:
-    <strong>
-      ${(pans * height * (1 + waste)).toFixed(1)} m
-    </strong>
-  `;
+    Scharen: <strong>${pans.toLocaleString("de-DE")}</strong><br>
+    Nettofläche: <strong>${areaText(area)}</strong><br>
+    Nettofläche inkl. Verschnitt: <strong>${areaText(estimate)}</strong><br>
+    Scharenlänge ohne Zuschläge: <strong>${oneDecimal.format(pans*height)} m</strong><br>
+    <small>Falzbreiten, Randzuschnitte und Überlappungen separat berücksichtigen.</small>`;
 }
 
 function calculateWeight(){
-  const density =
-    Number(materialDensity.value);
-
-  const area =
-    Number(sheetArea.value) || 0;
-
-  const thickness =
-    Number(sheetThickness.value) || 0;
-
-  weightResult.innerHTML = `
-    Geschätztes Gewicht:
-    <strong>
-      ${(area * thickness * density).toFixed(1)} kg
-    </strong>
-  `;
+  const density = readNumber(materialDensity,Number.MIN_VALUE);
+  const area = readNumber(sheetArea,Number.MIN_VALUE);
+  const thickness = readNumber(sheetThickness,Number.MIN_VALUE);
+  const weight = area * thickness * density;
+  if(!Number.isFinite(weight) || weight <= 0){
+    weightResult.textContent = "Bitte einen Werkstoff, eine positive Fläche und eine positive Dicke eingeben.";
+    return;
+  }
+  weightResult.innerHTML = `Geschätztes Gewicht: <strong>${oneDecimal.format(weight)} kg</strong>`;
 }
 
 function renderRules(){
@@ -3067,6 +3767,12 @@ function renderRules(){
       </p>`;
 }
 
+window.addEventListener("storage",event => {
+  if((event.key === STORAGE_KEY || event.key === null) && localStorage.getItem(STORAGE_KEY) !== rawAtLoad){
+    storageNotice.hidden = false;
+  }
+});
+
 function renderEverything(){
   countCustomers.textContent =
     data.customers.length;
@@ -3082,6 +3788,16 @@ function renderEverything(){
 
   renderCustomers();
   renderOrders();
+  renderReportControls();
+  renderMaterialCatalog();
+  renderStock();
+  renderTeam();
+  homeTeamSummary.textContent = data.staff.employees.length
+    ? `${data.staff.employees.length} im Team · ${data.staff.entries.length} Zeiteinträge`
+    : "Mitarbeiter und Baustellenstunden";
+  homeStockSummary.textContent = data.stock.items.length
+    ? `${data.stock.items.length} Artikel · ${stockReorderCount()} nachbestellen`
+    : "Bestand und Bewegungen";
   renderInvoices();
   renderCustomerDetail();
   renderOrderDetail();
@@ -3109,12 +3825,10 @@ function renderEverything(){
   nextInvoiceNumber.value =
     data.settings.nextInvoiceNumber;
 
-  if(
-    document
-      .getElementById("order-measure")
-      .classList.contains("active")
-  ){
+  if(document.getElementById("order-measure").classList.contains("active")){
     renderMeasurement();
+  }else{
+    renderedMeasurementOrder = null;
   }
 
   if(
@@ -3134,1610 +3848,19 @@ function renderEverything(){
   }
 }
 
-addMaterialRow(
-  "Zinkrinne 333",
-  8,
-  "m",
-  28.40
-);
-
-addMaterialRow(
-  "Ablaufstutzen",
-  2,
-  "Stk.",
-  19.90
-);
-
+document.querySelector("#report").addEventListener("input",event => {
+  if(!event.target.matches("#customMarkup")) paintReportStatus();
+});
+initReportTimes();
+fillReportForm();
+initStock();
+initTeam();
+initCloud();
+if(storageLocked){
+  alert("Die gespeicherten Daten konnten nicht geladen werden. Es wurde nichts überschrieben. In der Datensicherung kannst du die Originaldaten exportieren oder eine gültige Sicherung einspielen.");
+}
 renderEverything();
 </script>
 
 </body>
-"use client";
-
-import { useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  Boxes,
-  BriefcaseBusiness,
-  Building2,
-  CheckCircle2,
-  ChevronRight,
-  ClipboardList,
-  Clock3,
-  Euro,
-  LayoutDashboard,
-  Menu,
-  PackageCheck,
-  Plus,
-  ReceiptText,
-  Search,
-  Settings,
-  TrendingUp,
-  Users,
-  Warehouse,
-  X,
-} from "lucide-react";
-
-type EmployeeRole = "Obermonteur" | "Monteur" | "Helfer" | "Azubi";
-
-type Employee = {
-  id: number;
-  name: string;
-  role: EmployeeRole;
-  hourlyRate: number;
-  weeklyHours: number;
-  overtime: number;
-};
-
-type Material = {
-  id: number;
-  name: string;
-  sku: string;
-  category: string;
-  supplier: string;
-  manufacturer: string;
-  unit: string;
-  stock: number;
-  minStock: number;
-  purchasePrice: number;
-  sellingPrice: number;
-  updatedAt: string;
-};
-
-type Service = {
-  id: number;
-  name: string;
-  unit: string;
-  price: number;
-  category: string;
-};
-
-type TimeEntry = {
-  employeeId: number;
-  hours: number;
-};
-
-type MaterialEntry = {
-  materialId: number;
-  quantity: number;
-};
-
-type ServiceEntry = {
-  serviceId: number;
-  quantity: number;
-};
-
-type ReportStatus = "Entwurf" | "Freigegeben" | "Abgerechnet";
-
-type Report = {
-  id: number;
-  site: string;
-  customer: string;
-  date: string;
-  status: ReportStatus;
-  employees: TimeEntry[];
-  materials: MaterialEntry[];
-  services: ServiceEntry[];
-  note: string;
-};
-
-const initialEmployees: Employee[] = [
-  {
-    id: 1,
-    name: "Raphael Berger",
-    role: "Obermonteur",
-    hourlyRate: 78,
-    weeklyHours: 38.5,
-    overtime: 7.5,
-  },
-  {
-    id: 2,
-    name: "Max Huber",
-    role: "Monteur",
-    hourlyRate: 65,
-    weeklyHours: 40,
-    overtime: 3,
-  },
-  {
-    id: 3,
-    name: "Lukas Klein",
-    role: "Helfer",
-    hourlyRate: 48,
-    weeklyHours: 37,
-    overtime: 0,
-  },
-  {
-    id: 4,
-    name: "Ben Fischer",
-    role: "Azubi",
-    hourlyRate: 32,
-    weeklyHours: 35,
-    overtime: 1.5,
-  },
-];
-
-const initialMaterials: Material[] = [
-  {
-    id: 1,
-    name: "Soudal Fix All Kleber",
-    sku: "KL-001",
-    category: "Klebstoffe",
-    supplier: "Würth",
-    manufacturer: "Soudal",
-    unit: "Kartusche",
-    stock: 24,
-    minStock: 10,
-    purchasePrice: 11.5,
-    sellingPrice: 18.4,
-    updatedAt: "20.07.2026",
-  },
-  {
-    id: 2,
-    name: "Titanzink 0,7 mm",
-    sku: "TZ-070",
-    category: "Bleche",
-    supplier: "Rheinzink Direkt",
-    manufacturer: "Rheinzink",
-    unit: "m²",
-    stock: 86,
-    minStock: 25,
-    purchasePrice: 28.5,
-    sellingPrice: 45.6,
-    updatedAt: "18.07.2026",
-  },
-  {
-    id: 3,
-    name: "Rinnenhalter 333 mm",
-    sku: "RH-333",
-    category: "Entwässerung",
-    supplier: "DachProfi Süd",
-    manufacturer: "Grömo",
-    unit: "Stück",
-    stock: 67,
-    minStock: 40,
-    purchasePrice: 3.2,
-    sellingPrice: 5.5,
-    updatedAt: "12.07.2026",
-  },
-  {
-    id: 4,
-    name: "Spenglerschraube 4,5 × 35",
-    sku: "SS-4535",
-    category: "Befestigung",
-    supplier: "Würth",
-    manufacturer: "Würth",
-    unit: "Stück",
-    stock: 320,
-    minStock: 100,
-    purchasePrice: 0.18,
-    sellingPrice: 0.45,
-    updatedAt: "08.07.2026",
-  },
-];
-
-const initialServices: Service[] = [
-  {
-    id: 1,
-    name: "Attika-Ecke ausbilden",
-    unit: "Stück",
-    price: 30,
-    category: "Attika",
-  },
-  {
-    id: 2,
-    name: "Rinnenstoß verlöten",
-    unit: "Stück",
-    price: 5,
-    category: "Dachrinne",
-  },
-  {
-    id: 3,
-    name: "Ablaufkasten montieren",
-    unit: "Stück",
-    price: 85,
-    category: "Entwässerung",
-  },
-  {
-    id: 4,
-    name: "Kamin einfassen",
-    unit: "Pauschal",
-    price: 420,
-    category: "Anschlüsse",
-  },
-];
-
-const initialReports: Report[] = [
-  {
-    id: 1001,
-    site: "EFH Müller – Attika",
-    customer: "Familie Müller",
-    date: "23.07.2026",
-    status: "Entwurf",
-    employees: [
-      { employeeId: 1, hours: 8 },
-      { employeeId: 4, hours: 4 },
-    ],
-    materials: [
-      { materialId: 1, quantity: 2 },
-      { materialId: 2, quantity: 12.5 },
-    ],
-    services: [{ serviceId: 1, quantity: 4 }],
-    note: "Vier Attika-Ecken hergestellt.",
-  },
-  {
-    id: 1002,
-    site: "Wohnanlage West – Dachrinne",
-    customer: "Hausverwaltung West",
-    date: "22.07.2026",
-    status: "Freigegeben",
-    employees: [
-      { employeeId: 2, hours: 7.5 },
-      { employeeId: 3, hours: 5 },
-    ],
-    materials: [{ materialId: 3, quantity: 67 }],
-    services: [{ serviceId: 2, quantity: 12 }],
-    note: "Die App schlug 70 Rinnenhalter vor. Tatsächlich wurden 67 verbaut.",
-  },
-];
-
-const navigation = [
-  {
-    id: "dashboard",
-    label: "Übersicht",
-    icon: LayoutDashboard,
-  },
-  {
-    id: "reports",
-    label: "Rapporte",
-    icon: ClipboardList,
-  },
-  {
-    id: "materials",
-    label: "Materialdatenbank",
-    icon: Boxes,
-  },
-  {
-    id: "services",
-    label: "Festpreis-Leistungen",
-    icon: BriefcaseBusiness,
-  },
-  {
-    id: "warehouse",
-    label: "Lager",
-    icon: Warehouse,
-  },
-  {
-    id: "employees",
-    label: "Mitarbeiter",
-    icon: Users,
-  },
-  {
-    id: "suppliers",
-    label: "Lieferanten & Hersteller",
-    icon: Building2,
-  },
-  {
-    id: "invoices",
-    label: "Rechnungen",
-    icon: ReceiptText,
-  },
-  {
-    id: "settings",
-    label: "Einstellungen",
-    icon: Settings,
-  },
-];
-
-function money(value: number) {
-  return new Intl.NumberFormat("de-DE", {
-    style: "currency",
-    currency: "EUR",
-  }).format(value);
-}
-
-export default function Home() {
-  const [activePage, setActivePage] = useState("dashboard");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [search, setSearch] = useState("");
-
-  const [employees] = useState<Employee[]>(initialEmployees);
-  const [materials, setMaterials] = useState<Material[]>(initialMaterials);
-  const [services, setServices] = useState<Service[]>(initialServices);
-  const [reports, setReports] = useState<Report[]>(initialReports);
-
-  const [selectedReportId, setSelectedReportId] = useState<number>(
-    initialReports[0].id,
-  );
-
-  useEffect(() => {
-    const savedData = localStorage.getItem("werkflow-demo");
-
-    if (!savedData) {
-      return;
-    }
-
-    try {
-      const parsedData = JSON.parse(savedData);
-
-      if (parsedData.materials) {
-        setMaterials(parsedData.materials);
-      }
-
-      if (parsedData.services) {
-        setServices(parsedData.services);
-      }
-
-      if (parsedData.reports) {
-        setReports(parsedData.reports);
-      }
-    } catch (error) {
-      console.error("Gespeicherte Daten konnten nicht geladen werden.", error);
-    }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem(
-      "werkflow-demo",
-      JSON.stringify({
-        materials,
-        services,
-        reports,
-      }),
-    );
-  }, [materials, services, reports]);
-
-  const selectedReport =
-    reports.find((report) => report.id === selectedReportId) ?? reports[0];
-
-  const lowStockMaterials = materials.filter(
-    (material) => material.stock <= material.minStock,
-  );
-
-  function calculateReportTotal(report: Report) {
-    const employeeTotal = report.employees.reduce((sum, entry) => {
-      const employee = employees.find(
-        (item) => item.id === entry.employeeId,
-      );
-
-      return sum + (employee?.hourlyRate ?? 0) * entry.hours;
-    }, 0);
-
-    const materialTotal = report.materials.reduce((sum, entry) => {
-      const material = materials.find(
-        (item) => item.id === entry.materialId,
-      );
-
-      return sum + (material?.sellingPrice ?? 0) * entry.quantity;
-    }, 0);
-
-    const serviceTotal = report.services.reduce((sum, entry) => {
-      const service = services.find(
-        (item) => item.id === entry.serviceId,
-      );
-
-      return sum + (service?.price ?? 0) * entry.quantity;
-    }, 0);
-
-    return employeeTotal + materialTotal + serviceTotal;
-  }
-
-  function updateReport(updatedReport: Report) {
-    setReports((currentReports) =>
-      currentReports.map((report) =>
-        report.id === updatedReport.id ? updatedReport : report,
-      ),
-    );
-  }
-
-  function createNewReport() {
-    const newReport: Report = {
-      id: Date.now(),
-      site: "Neue Baustelle",
-      customer: "Neuer Kunde",
-      date: new Date().toLocaleDateString("de-DE"),
-      status: "Entwurf",
-      employees: [],
-      materials: [],
-      services: [],
-      note: "",
-    };
-
-    setReports((currentReports) => [newReport, ...currentReports]);
-    setSelectedReportId(newReport.id);
-    setActivePage("reports");
-  }
-
-  const pageTitle =
-    navigation.find((item) => item.id === activePage)?.label ?? "Übersicht";
-
-  return (
-    <div className="app-shell">
-      <aside className={`sidebar ${mobileMenuOpen ? "sidebar-open" : ""}`}>
-        <div className="brand">
-          <div className="brand-icon">
-            <PackageCheck size={22} />
-          </div>
-
-          <div>
-            <strong>WerkFlow</strong>
-            <span>Handwerker-App</span>
-          </div>
-
-          <button
-            className="icon-button mobile-close"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-label="Menü schließen"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <nav className="navigation">
-          {navigation.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <button
-                key={item.id}
-                className={
-                  activePage === item.id
-                    ? "navigation-item active"
-                    : "navigation-item"
-                }
-                onClick={() => {
-                  setActivePage(item.id);
-                  setMobileMenuOpen(false);
-                }}
-              >
-                <Icon size={19} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-profile">
-          <div className="profile-avatar">RB</div>
-
-          <div>
-            <strong>Raphael Berger</strong>
-            <span>Administrator</span>
-          </div>
-        </div>
-      </aside>
-
-      <main className="main-content">
-        <header className="topbar">
-          <div className="topbar-title">
-            <button
-              className="icon-button mobile-menu"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Menü öffnen"
-            >
-              <Menu size={22} />
-            </button>
-
-            <div>
-              <p>WerkFlow Betriebsübersicht</p>
-              <h1>{pageTitle}</h1>
-            </div>
-          </div>
-
-          <div className="topbar-actions">
-            <div className="search-field">
-              <Search size={18} />
-
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Suchen …"
-              />
-            </div>
-
-            <button className="primary-button" onClick={createNewReport}>
-              <Plus size={18} />
-              Neuer Rapport
-            </button>
-          </div>
-        </header>
-
-        <section className="page-content">
-          {activePage === "dashboard" && (
-            <Dashboard
-              reports={reports}
-              lowStockMaterials={lowStockMaterials}
-              reportTotal={calculateReportTotal}
-              onOpenReports={() => setActivePage("reports")}
-              onOpenWarehouse={() => setActivePage("warehouse")}
-              onSelectReport={(reportId) => {
-                setSelectedReportId(reportId);
-                setActivePage("reports");
-              }}
-            />
-          )}
-
-          {activePage === "reports" && (
-            <ReportsPage
-              reports={reports}
-              selectedReport={selectedReport}
-              employees={employees}
-              materials={materials}
-              services={services}
-              reportTotal={calculateReportTotal}
-              onSelectReport={setSelectedReportId}
-              onUpdateReport={updateReport}
-              onCreateReport={createNewReport}
-            />
-          )}
-
-          {activePage === "materials" && (
-            <MaterialsPage
-              materials={materials}
-              search={search}
-              onAddMaterial={() => {
-                const newMaterial: Material = {
-                  id: Date.now(),
-                  name: "Neues Material",
-                  sku: `MAT-${materials.length + 1}`,
-                  category: "Sonstiges",
-                  supplier: "Nicht zugeordnet",
-                  manufacturer: "Nicht zugeordnet",
-                  unit: "Stück",
-                  stock: 0,
-                  minStock: 0,
-                  purchasePrice: 0,
-                  sellingPrice: 0,
-                  updatedAt: new Date().toLocaleDateString("de-DE"),
-                };
-
-                setMaterials((currentMaterials) => [
-                  ...currentMaterials,
-                  newMaterial,
-                ]);
-              }}
-            />
-          )}
-
-          {activePage === "services" && (
-            <ServicesPage
-              services={services}
-              onAddService={() => {
-                const newService: Service = {
-                  id: Date.now(),
-                  name: "Neue Leistung",
-                  unit: "Stück",
-                  price: 0,
-                  category: "Sonstiges",
-                };
-
-                setServices((currentServices) => [
-                  ...currentServices,
-                  newService,
-                ]);
-              }}
-            />
-          )}
-
-          {activePage === "warehouse" && (
-            <WarehousePage materials={materials} />
-          )}
-
-          {activePage === "employees" && (
-            <EmployeesPage employees={employees} />
-          )}
-
-          {activePage === "suppliers" && <SuppliersPage />}
-
-          {activePage === "invoices" && <InvoicesPage />}
-
-          {activePage === "settings" && <SettingsPage />}
-        </section>
-      </main>
-    </div>
-  );
-}
-
-type DashboardProps = {
-  reports: Report[];
-  lowStockMaterials: Material[];
-  reportTotal: (report: Report) => number;
-  onOpenReports: () => void;
-  onOpenWarehouse: () => void;
-  onSelectReport: (reportId: number) => void;
-};
-
-function Dashboard({
-  reports,
-  lowStockMaterials,
-  reportTotal,
-  onOpenReports,
-  onOpenWarehouse,
-  onSelectReport,
-}: DashboardProps) {
-  const completeValue = reports.reduce(
-    (sum, report) => sum + reportTotal(report),
-    0,
-  );
-
-  return (
-    <>
-      <div className="hero">
-        <div>
-          <span className="badge badge-green">
-            <CheckCircle2 size={15} />
-            Demo-Grundgerüst aktiv
-          </span>
-
-          <h2>Der digitale Bauleiter für deinen Betrieb.</h2>
-
-          <p>
-            Rapport, Material, Mitarbeiter, Lager und Rechnung greifen auf
-            dieselbe Datenbasis zu.
-          </p>
-        </div>
-
-        <button className="secondary-button" onClick={onOpenReports}>
-          Rapporte ansehen
-          <ChevronRight size={17} />
-        </button>
-      </div>
-
-      <div className="statistics-grid">
-        <StatisticCard
-          icon={<ClipboardList />}
-          label="Offene Rapporte"
-          value={String(
-            reports.filter((report) => report.status !== "Abgerechnet").length,
-          )}
-          information="Aktuelle Baustellen"
-        />
-
-        <StatisticCard
-          icon={<Clock3 />}
-          label="Erfasste Stunden"
-          value="173 h"
-          information="+13 Überstunden"
-        />
-
-        <StatisticCard
-          icon={<Euro />}
-          label="Auftragswert"
-          value={money(completeValue)}
-          information="Aktuelle Rapporte"
-        />
-
-        <StatisticCard
-          icon={<AlertTriangle />}
-          label="Niedriger Bestand"
-          value={String(lowStockMaterials.length)}
-          information="Nachbestellung prüfen"
-        />
-      </div>
-
-      <div className="dashboard-columns">
-        <Card
-          title="Aktuelle Rapporte"
-          actionText="Alle anzeigen"
-          onAction={onOpenReports}
-        >
-          <div className="list">
-            {reports.map((report) => (
-              <button
-                className="list-row"
-                key={report.id}
-                onClick={() => onSelectReport(report.id)}
-              >
-                <div>
-                  <strong>{report.site}</strong>
-                  <span>
-                    {report.customer} · {report.date}
-                  </span>
-                </div>
-
-                <div className="list-row-right">
-                  <StatusBadge status={report.status} />
-                  <strong>{money(reportTotal(report))}</strong>
-                </div>
-              </button>
-            ))}
-          </div>
-        </Card>
-
-        <Card
-          title="Lagerwarnungen"
-          actionText="Zum Lager"
-          onAction={onOpenWarehouse}
-        >
-          {lowStockMaterials.length === 0 ? (
-            <div className="empty-state">
-              Keine kritischen Lagerbestände.
-            </div>
-          ) : (
-            lowStockMaterials.map((material) => (
-              <div className="warning-row" key={material.id}>
-                <AlertTriangle size={18} />
-
-                <div>
-                  <strong>{material.name}</strong>
-                  <span>
-                    {material.stock} {material.unit} verfügbar · Mindestbestand{" "}
-                    {material.minStock}
-                  </span>
-                </div>
-              </div>
-            ))
-          )}
-
-          <div className="warning-row warning-row-green">
-            <TrendingUp size={18} />
-
-            <div>
-              <strong>Preisänderungen</strong>
-              <span>
-                Neue Einkaufspreise können später automatisch übernommen
-                werden.
-              </span>
-            </div>
-          </div>
-        </Card>
-      </div>
-    </>
-  );
-}
-
-type MaterialsPageProps = {
-  materials: Material[];
-  search: string;
-  onAddMaterial: () => void;
-};
-
-function MaterialsPage({
-  materials,
-  search,
-  onAddMaterial,
-}: MaterialsPageProps) {
-  const filteredMaterials = materials.filter((material) =>
-    material.name.toLowerCase().includes(search.toLowerCase()),
-  );
-
-  return (
-    <Card
-      title="Materialdatenbank"
-      actionText="+ Material"
-      onAction={onAddMaterial}
-    >
-      <div className="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Material</th>
-              <th>Kategorie</th>
-              <th>Lieferant</th>
-              <th>Bestand</th>
-              <th>Einkauf</th>
-              <th>Verkauf</th>
-              <th>Aktualisiert</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {filteredMaterials.map((material) => (
-              <tr key={material.id}>
-                <td>
-                  <strong>{material.name}</strong>
-                  <small>
-                    {material.sku} · {material.manufacturer}
-                  </small>
-                </td>
-
-                <td>{material.category}</td>
-                <td>{material.supplier}</td>
-
-                <td>
-                  <span
-                    className={
-                      material.stock <= material.minStock
-                        ? "stock-low"
-                        : undefined
-                    }
-                  >
-                    {material.stock} {material.unit}
-                  </span>
-                </td>
-
-                <td>{money(material.purchasePrice)}</td>
-                <td>{money(material.sellingPrice)}</td>
-                <td>{material.updatedAt}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
-  );
-}
-
-type ServicesPageProps = {
-  services: Service[];
-  onAddService: () => void;
-};
-
-function ServicesPage({
-  services,
-  onAddService,
-}: ServicesPageProps) {
-  return (
-    <Card
-      title="Festpreis-Leistungen"
-      actionText="+ Leistung"
-      onAction={onAddService}
-    >
-      <div className="service-grid">
-        {services.map((service) => (
-          <div className="service-card" key={service.id}>
-            <span>{service.category}</span>
-            <h3>{service.name}</h3>
-
-            <div>
-              <strong>{money(service.price)}</strong>
-              <small>pro {service.unit}</small>
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
-type EmployeesPageProps = {
-  employees: Employee[];
-};
-
-function EmployeesPage({ employees }: EmployeesPageProps) {
-  return (
-    <div className="employee-grid">
-      {employees.map((employee) => (
-        <div className="employee-card" key={employee.id}>
-          <div className="employee-header">
-            <div className="employee-avatar">
-              {employee.name
-                .split(" ")
-                .map((word) => word[0])
-                .join("")}
-            </div>
-
-            <div>
-              <h3>{employee.name}</h3>
-              <span>{employee.role}</span>
-            </div>
-          </div>
-
-          <div className="employee-statistics">
-            <div>
-              <span>Abrechnung</span>
-              <strong>{money(employee.hourlyRate)}/h</strong>
-            </div>
-
-            <div>
-              <span>Diese Woche</span>
-              <strong>{employee.weeklyHours} h</strong>
-            </div>
-
-            <div>
-              <span>Überstunden</span>
-              <strong>{employee.overtime} h</strong>
-            </div>
-          </div>
-
-          <button className="secondary-button full-width">
-            Profil öffnen
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-type ReportsPageProps = {
-  reports: Report[];
-  selectedReport: Report;
-  employees: Employee[];
-  materials: Material[];
-  services: Service[];
-  reportTotal: (report: Report) => number;
-  onSelectReport: (reportId: number) => void;
-  onUpdateReport: (report: Report) => void;
-  onCreateReport: () => void;
-};
-
-function ReportsPage({
-  reports,
-  selectedReport,
-  employees,
-  materials,
-  services,
-  reportTotal,
-  onSelectReport,
-  onUpdateReport,
-  onCreateReport,
-}: ReportsPageProps) {
-  return (
-    <div className="reports-layout">
-      <Card
-        title="Rapporte"
-        actionText="+ Neuer Rapport"
-        onAction={onCreateReport}
-      >
-        <div className="list">
-          {reports.map((report) => (
-            <button
-              key={report.id}
-              className={
-                selectedReport.id === report.id
-                  ? "list-row selected"
-                  : "list-row"
-              }
-              onClick={() => onSelectReport(report.id)}
-            >
-              <div>
-                <strong>{report.site}</strong>
-                <span>
-                  {report.customer} · {report.date}
-                </span>
-              </div>
-
-              <div className="list-row-right">
-                <StatusBadge status={report.status} />
-                <strong>{money(reportTotal(report))}</strong>
-              </div>
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      <ReportEditor
-        report={selectedReport}
-        employees={employees}
-        materials={materials}
-        services={services}
-        total={reportTotal(selectedReport)}
-        onChange={onUpdateReport}
-      />
-    </div>
-  );
-}
-
-type ReportEditorProps = {
-  report: Report;
-  employees: Employee[];
-  materials: Material[];
-  services: Service[];
-  total: number;
-  onChange: (report: Report) => void;
-};
-
-function ReportEditor({
-  report,
-  employees,
-  materials,
-  services,
-  total,
-  onChange,
-}: ReportEditorProps) {
-  function addEmployeeEntry() {
-    onChange({
-      ...report,
-      employees: [
-        ...report.employees,
-        {
-          employeeId: employees[0].id,
-          hours: 1,
-        },
-      ],
-    });
-  }
-
-  function addMaterialEntry() {
-    onChange({
-      ...report,
-      materials: [
-        ...report.materials,
-        {
-          materialId: materials[0].id,
-          quantity: 1,
-        },
-      ],
-    });
-  }
-
-  function addServiceEntry() {
-    onChange({
-      ...report,
-      services: [
-        ...report.services,
-        {
-          serviceId: services[0].id,
-          quantity: 1,
-        },
-      ],
-    });
-  }
-
-  return (
-    <div className="card report-editor">
-      <div className="card-header report-editor-header">
-        <div>
-          <span className="badge">
-            Rapport #{String(report.id).slice(-4)}
-          </span>
-          <h2>{report.site}</h2>
-        </div>
-
-        <strong className="report-total">{money(total)}</strong>
-      </div>
-
-      <div className="form-grid">
-        <label>
-          Baustelle
-          <input
-            value={report.site}
-            onChange={(event) =>
-              onChange({
-                ...report,
-                site: event.target.value,
-              })
-            }
-          />
-        </label>
-
-        <label>
-          Kunde
-          <input
-            value={report.customer}
-            onChange={(event) =>
-              onChange({
-                ...report,
-                customer: event.target.value,
-              })
-            }
-          />
-        </label>
-      </div>
-
-      <EditorSection
-        title="Mitarbeiter & Zeiten"
-        actionText="Mitarbeiter hinzufügen"
-        onAction={addEmployeeEntry}
-      >
-        {report.employees.map((entry, index) => (
-          <div className="entry-row" key={`${entry.employeeId}-${index}`}>
-            <select
-              value={entry.employeeId}
-              onChange={(event) => {
-                const updatedEntries = [...report.employees];
-
-                updatedEntries[index] = {
-                  ...entry,
-                  employeeId: Number(event.target.value),
-                };
-
-                onChange({
-                  ...report,
-                  employees: updatedEntries,
-                });
-              }}
-            >
-              {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.name} – {employee.role}
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="number"
-              min="0"
-              step="0.25"
-              value={entry.hours}
-              onChange={(event) => {
-                const updatedEntries = [...report.employees];
-
-                updatedEntries[index] = {
-                  ...entry,
-                  hours: Number(event.target.value),
-                };
-
-                onChange({
-                  ...report,
-                  employees: updatedEntries,
-                });
-              }}
-            />
-
-            <span>Stunden</span>
-          </div>
-        ))}
-      </EditorSection>
-
-      <EditorSection
-        title="Material"
-        actionText="Material hinzufügen"
-        onAction={addMaterialEntry}
-      >
-        {report.materials.map((entry, index) => {
-          const selectedMaterial = materials.find(
-            (material) => material.id === entry.materialId,
-          );
-
-          return (
-            <div
-              className="entry-row"
-              key={`${entry.materialId}-${index}`}
-            >
-              <select
-                value={entry.materialId}
-                onChange={(event) => {
-                  const updatedEntries = [...report.materials];
-
-                  updatedEntries[index] = {
-                    ...entry,
-                    materialId: Number(event.target.value),
-                  };
-
-                  onChange({
-                    ...report,
-                    materials: updatedEntries,
-                  });
-                }}
-              >
-                {materials.map((material) => (
-                  <option key={material.id} value={material.id}>
-                    {material.name}
-                  </option>
-                ))}
-              </select>
-
-              <input
-                type="number"
-                min="0"
-                step="0.1"
-                value={entry.quantity}
-                onChange={(event) => {
-                  const updatedEntries = [...report.materials];
-
-                  updatedEntries[index] = {
-                    ...entry,
-                    quantity: Number(event.target.value),
-                  };
-
-                  onChange({
-                    ...report,
-                    materials: updatedEntries,
-                  });
-                }}
-              />
-
-              <span>{selectedMaterial?.unit}</span>
-            </div>
-          );
-        })}
-
-        <div className="ai-information">
-          KI-Vorschlag: 70 Rinnenhalter erkannt. Die tatsächlich verbaute
-          Menge kann direkt auf 67 geändert werden.
-        </div>
-      </EditorSection>
-
-      <EditorSection
-        title="Festpreis-Leistungen"
-        actionText="Leistung hinzufügen"
-        onAction={addServiceEntry}
-      >
-        {report.services.map((entry, index) => {
-          const selectedService = services.find(
-            (service) => service.id === entry.serviceId,
-          );
-
-          return (
-            <div
-              className="entry-row"
-              key={`${entry.serviceId}-${index}`}
-            >
-              <select
-                value={entry.serviceId}
-                onChange={(event) => {
-                  const updatedEntries = [...report.services];
-
-                  updatedEntries[index] = {
-                    ...entry,
-                    serviceId: Number(event.target.value),
-                  };
-
-                  onChange({
-                    ...report,
-                    services: updatedEntries,
-                  });
-                }}
-              >
-                {services.map((service) => (
-                  <option key={service.id} value={service.id}>
-                    {service.name} – {money(service.price)}
-                  </option>
-                ))}
-              </select>
-
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={entry.quantity}
-                onChange={(event) => {
-                  const updatedEntries = [...report.services];
-
-                  updatedEntries[index] = {
-                    ...entry,
-                    quantity: Number(event.target.value),
-                  };
-
-                  onChange({
-                    ...report,
-                    services: updatedEntries,
-                  });
-                }}
-              />
-
-              <span>{selectedService?.unit}</span>
-            </div>
-          );
-        })}
-      </EditorSection>
-
-      <label className="note-field">
-        Notiz
-        <textarea
-          value={report.note}
-          onChange={(event) =>
-            onChange({
-              ...report,
-              note: event.target.value,
-            })
-          }
-        />
-      </label>
-
-      <div className="report-actions">
-        <button className="secondary-button">
-          Zwischenspeichern
-        </button>
-
-        <button
-          className="primary-button"
-          onClick={() =>
-            onChange({
-              ...report,
-              status: "Freigegeben",
-            })
-          }
-        >
-          Rapport freigeben
-        </button>
-      </div>
-    </div>
-  );
-}
-
-type EditorSectionProps = {
-  title: string;
-  actionText: string;
-  onAction: () => void;
-  children: React.ReactNode;
-};
-
-function EditorSection({
-  title,
-  actionText,
-  onAction,
-  children,
-}: EditorSectionProps) {
-  return (
-    <div className="editor-section">
-      <div className="editor-section-header">
-        <h3>{title}</h3>
-
-        <button className="text-button" onClick={onAction}>
-          <Plus size={16} />
-          {actionText}
-        </button>
-      </div>
-
-      {children}
-    </div>
-  );
-}
-
-type WarehousePageProps = {
-  materials: Material[];
-};
-
-function WarehousePage({ materials }: WarehousePageProps) {
-  return (
-    <Card
-      title="Lagerübersicht"
-      actionText="Bestellvorschlag"
-      onAction={() => {
-        window.alert(
-          "Demo: Ein Bestellvorschlag für niedrige Lagerbestände wurde vorbereitet.",
-        );
-      }}
-    >
-      <div className="warehouse-grid">
-        {materials.map((material) => {
-          const percentage = Math.min(
-            100,
-            Math.round(
-              (material.stock /
-                Math.max(material.minStock * 2, 1)) *
-                100,
-            ),
-          );
-
-          return (
-            <div className="warehouse-card" key={material.id}>
-              <div>
-                <strong>{material.name}</strong>
-                <span>
-                  {material.sku} · {material.unit}
-                </span>
-              </div>
-
-              <div className="warehouse-stock">{material.stock}</div>
-
-              <div className="progress-bar">
-                <i style={{ width: `${percentage}%` }} />
-              </div>
-
-              <small>Mindestbestand: {material.minStock}</small>
-            </div>
-          );
-        })}
-      </div>
-    </Card>
-  );
-}
-
-function SuppliersPage() {
-  const suppliers = [
-    {
-      company: "Würth",
-      category: "Werkzeuge & Befestigung",
-      contact: "Thomas Maier",
-      phone: "+49 171 555 1234",
-      email: "thomas.maier@example.de",
-    },
-    {
-      company: "Rheinzink Direkt",
-      category: "Titanzink & Zubehör",
-      contact: "Anna Keller",
-      phone: "+49 160 222 9911",
-      email: "anna.keller@example.de",
-    },
-    {
-      company: "DachProfi Süd",
-      category: "Dach- und Spenglerbedarf",
-      contact: "Markus Steiner",
-      phone: "+49 172 888 4512",
-      email: "markus.steiner@example.de",
-    },
-  ];
-
-  return (
-    <div className="supplier-grid">
-      {suppliers.map((supplier) => (
-        <div className="supplier-card" key={supplier.company}>
-          <Building2 size={24} />
-
-          <h3>{supplier.company}</h3>
-          <span>{supplier.category}</span>
-
-          <hr />
-
-          <small>Außendienst</small>
-          <strong>{supplier.contact}</strong>
-          <a href={`tel:${supplier.phone}`}>{supplier.phone}</a>
-          <a href={`mailto:${supplier.email}`}>{supplier.email}</a>
-
-          <button className="secondary-button full-width">
-            Kontakt öffnen
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function InvoicesPage() {
-  return (
-    <Card
-      title="Rechnungsübersicht"
-      actionText="+ Rechnung"
-      onAction={() => {
-        window.alert(
-          "Demo: Eine Rechnung kann später aus einem freigegebenen Rapport erstellt werden.",
-        );
-      }}
-    >
-      <div className="invoice-summary">
-        <div>
-          <span>Offen</span>
-          <strong>{money(6820)}</strong>
-        </div>
-
-        <div>
-          <span>Bezahlt</span>
-          <strong>{money(12450)}</strong>
-        </div>
-
-        <div>
-          <span>Überfällig</span>
-          <strong>{money(980)}</strong>
-        </div>
-      </div>
-
-      <div className="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Nummer</th>
-              <th>Kunde</th>
-              <th>Projekt</th>
-              <th>Betrag</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td>RE-2026-1042</td>
-              <td>Familie Müller</td>
-              <td>EFH Müller – Attika</td>
-              <td>{money(2380)}</td>
-              <td>
-                <span className="status status-draft">
-                  Entwurf
-                </span>
-              </td>
-            </tr>
-
-            <tr>
-              <td>RE-2026-1041</td>
-              <td>Hausverwaltung West</td>
-              <td>Wohnanlage West</td>
-              <td>{money(4440)}</td>
-              <td>
-                <span className="status status-approved">
-                  Versendet
-                </span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </Card>
-  );
-}
-
-function SettingsPage() {
-  const settings = [
-    "Stundensätze & Rollen",
-    "Materialaufschläge",
-    "Rechnungsdaten",
-    "DATEV & Buchhaltung",
-    "Benutzerrechte",
-    "KI-Einstellungen",
-  ];
-
-  return (
-    <div className="settings-grid">
-      {settings.map((setting) => (
-        <button className="settings-card" key={setting}>
-          <Settings size={21} />
-
-          <div>
-            <strong>{setting}</strong>
-            <span>Konfiguration öffnen</span>
-          </div>
-
-          <ChevronRight size={18} />
-        </button>
-      ))}
-    </div>
-  );
-}
-
-type StatisticCardProps = {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  information: string;
-};
-
-function StatisticCard({
-  icon,
-  label,
-  value,
-  information,
-}: StatisticCardProps) {
-  return (
-    <div className="statistic-card">
-      <div className="statistic-icon">{icon}</div>
-      <span>{label}</span>
-      <strong>{value}</strong>
-      <small>{information}</small>
-    </div>
-  );
-}
-
-type CardProps = {
-  title: string;
-  actionText?: string;
-  onAction?: () => void;
-  children: React.ReactNode;
-};
-
-function Card({
-  title,
-  actionText,
-  onAction,
-  children,
-}: CardProps) {
-  return (
-    <div className="card">
-      <div className="card-header">
-        <h2>{title}</h2>
-
-        {actionText && (
-          <button className="text-button" onClick={onAction}>
-            {actionText}
-          </button>
-        )}
-      </div>
-
-      {children}
-    </div>
-  );
-}
-
-function StatusBadge({ status }: { status: ReportStatus }) {
-  let className = "status status-draft";
-
-  if (status === "Freigegeben") {
-    className = "status status-approved";
-  }
-
-  if (status === "Abgerechnet") {
-    className = "status status-complete";
-  }
-
-  return <span className={className}>{status}</span>;
-}
 </html>

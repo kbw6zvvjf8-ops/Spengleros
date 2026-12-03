@@ -1,0 +1,98 @@
+:root {
+  color-scheme: dark;
+  --bg: #1b1c20;
+  --card: #26272d;
+  --text: #f3f1ee;
+  --muted: #bbb8b4;
+  --primary: #ff9a4a;
+  --dark: #fff3e7;
+  --light: #3a302a;
+  --accent: #ffbe76;
+  --accent-light: #433126;
+  --danger: #ffaaa4;
+  --success: #a7dbad;
+  --border: #41434b;
+  --shadow: 0 7px 22px rgba(0,0,0,.18);
+  --field: #1d1e23;
+  --orange-ink: #27170d;
+}
+
+body { background:#151619; }
+.app { min-height:100dvh; }
+header {
+  background:linear-gradient(125deg,#2c2d35 0%,#25262c 67%,#382d29 100%);
+  border-bottom:2px solid #aa5b2b;
+  border-radius:0 0 18px 18px;
+  box-shadow:0 8px 20px #11121799;
+}
+.brand small { color:var(--primary); opacity:1; }
+.brand p { color:var(--muted); opacity:1; line-height:1.35; }
+.brand { min-width:0; overflow-wrap:anywhere; }
+.back { background:#393a44; color:var(--dark); border:1px solid var(--border); }
+.card,.item,.menu-card { border-radius:14px; }
+.menu-card { background:#292a31; color:var(--text); }
+.menu-card span { width:42px; height:42px; display:grid; place-items:center; background:#3a312d; border-radius:11px; font-size:22px; }
+.menu-card strong { color:var(--text); }
+.metric,.total { color:var(--primary); font-variant-numeric:tabular-nums; }
+input,select,textarea { background:var(--field); color:var(--text); font-size:16px; }
+input::placeholder,textarea::placeholder { color:#a5a2a3; opacity:1; }
+input[type=checkbox] { accent-color:var(--primary); }
+.btn,.tab,.chip,nav button,.menu-card { transition:background-color .15s,border-color .15s; }
+.btn { min-height:44px; background:#ff9a4a; color:var(--orange-ink); }
+.btn.secondary { background:#3a2c25; color:#ffbd86; border:1px solid #805338; }
+.btn.ghost { background:#25262c; color:#ffb77f; border:1px solid var(--border); }
+.btn.danger { background:#492c30; color:#ffd0cd; border:1px solid #75424a; }
+.btn.success { background:#314038; color:var(--success); border:1px solid #506e56; }
+.btn:disabled { opacity:.55; cursor:not-allowed; }
+.tab,.chip { background:#24252c; color:var(--muted); min-height:40px; }
+.tab.active,.chip.active { background:var(--primary); color:var(--orange-ink); border-color:var(--primary); }
+.result { background:#232228; border-color:#674b37; }
+.badge { color:#ffbd86; }
+.badge.ok { background:#293a31; color:var(--success); }
+.badge.warn { background:#442d24; color:#ffd09f; }
+.progress { background:#393b44; }
+.photo { background:#303039; }
+nav { background:#24252cf5; box-shadow:0 -6px 22px #111217aa; }
+nav button { color:var(--muted); min-height:47px; }
+nav button.active { background:#392e29; color:#ffb378; }
+.measure-line[data-kind="deduct"] legend { color:var(--danger); }
+:focus-visible { outline:2px solid #ffb478; outline-offset:3px; }
+[hidden] { display:none !important; }
+@media (hover:hover) {
+  .menu-card:hover { border-color:#a86745; background:#343038; }
+  .btn:not(:disabled):hover { filter:brightness(1.09); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .btn,.tab,.chip,nav button,.menu-card { transition:none; }
+}
+@media (max-width:420px) {
+  header { padding:15px 14px 17px; }
+  main { padding:12px; }
+  #home .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  #home .grid .card { padding:12px; margin-bottom:0; }
+  #home .grid h3 { font-size:14px; }
+  #home .grid + .card { margin-top:12px; }
+}
+@media print {
+  :root {
+    color-scheme:light;
+    --bg:#fff; --card:#fff; --text:#161616; --dark:#161616;
+    --muted:#474747; --border:#d2d2d2; --primary:#161616;
+  }
+  body,.app { background:#fff; color:#161616; }
+  #invoice-detail .card { background:#fff; color:#161616; }
+}
+.icon-library { position:absolute; pointer-events:none; }
+.menu-card svg,nav svg {
+  display:block; width:22px; height:22px; fill:none; stroke:currentColor;
+  stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round;
+}
+.menu-card span { color:var(--primary); }
+nav button span { display:grid; place-items:center; margin-bottom:3px; }
+@media (min-width:350px) and (max-width:420px) {
+  #home .menu { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  #home .menu-card { padding:11px; }
+  #home .menu-card span { width:34px; height:34px; }
+  #home .menu-card strong { font-size:14px; }
+  #home .menu-card small { font-size:12px; }
+}
