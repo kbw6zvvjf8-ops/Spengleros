@@ -1291,9 +1291,15 @@ nav button.active{
     <form id="syncLogin">
       <label for="syncEmail">E-Mail des Cloud-Kontos</label>
       <input id="syncEmail" type="email" autocomplete="email" maxlength="200" required>
-      <button id="syncSend" type="button" class="btn secondary">Anmeldecode anfordern</button>
-      <label for="syncCode">Anmeldecode</label>
-      <input id="syncCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
+      <div id="syncPasswordFields">
+        <label for="syncPassword">Passwort des Testkontos</label>
+        <input id="syncPassword" type="password" autocomplete="current-password" maxlength="160" required>
+      </div>
+      <div id="syncOtpFields" hidden>
+        <button id="syncSend" type="button" class="btn secondary">Anmeldecode anfordern</button>
+        <label for="syncCode">Anmeldecode</label>
+        <input id="syncCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+      </div>
       <button type="submit" class="btn">Anmelden</button>
     </form>
     <div id="syncActions" hidden>

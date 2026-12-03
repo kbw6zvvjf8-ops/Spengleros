@@ -11,7 +11,8 @@ const SpenglerCloud = (() => {
     const key = input.key.trim();
     if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) ||
        !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return null;
-    return {url,key};
+    const auth = input.auth ?? "password";
+    return ["password","otp"].includes(auth) ? {url,key,auth} : null;
   }
 
   function decision(baseline,cloudRevision,localHash){
@@ -49,16 +50,22 @@ const SpenglerCloud = (() => {
       }finally{clearTimeout(timeout);}
     }
 
+    function setSession(result){
+      if(!result || typeof result.access_token !== "string" ||
+         !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(result.user?.id ?? "")) throw new Error("session");
+      session = {token:result.access_token,id:result.user.id};
+    }
     return {
       get user(){return session?.id ?? null;},
       get project(){return settings.url;},
+      get auth(){return settings.auth;},
       clear(){session=null;},
       async send(email){await request("/auth/v1/otp",{body:{email,create_user:false}});},
       async verify(email,token){
-        const result = await request("/auth/v1/verify",{body:{email,token,type:"email"}});
-        if(!result || typeof result.access_token !== "string" ||
-           !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(result.user?.id ?? "")) throw new Error("session");
-        session = {token:result.access_token,id:result.user.id};
+        setSession(await request("/auth/v1/verify",{body:{email,token,type:"email"}}));
+      },
+      async signIn(email,password){
+        setSession(await request("/auth/v1/token?grant_type=password",{body:{email,password}}));
       },
       async meta(){
         const rows = await request("/rest/v1/spengler_snapshots?select=revision,updated_at&limit=1",{auth:true});

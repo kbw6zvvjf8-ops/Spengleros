@@ -5,7 +5,7 @@ Die Vorschau startet ohne Verbindung. Keine Anmeldung und keine Datenübertragun
 ## Einrichtung für einen Testbetrieb
 
 1. Im eigenen Supabase-Projekt eine passende Region wählen. `supabase/spengler-sync.sql` im SQL Editor des **Testprojekts** ausführen. Die Migration erzeugt den Snapshot-Store, Leserechte nur für das jeweilige Konto und eine Schreibfunktion mit Versionsprüfung.
-2. In Authentication nur die gewünschten Nutzer vorab anlegen und öffentliche Registrierung deaktivieren. Die App legt beim Codeversand kein Konto an. Im Magic-Link-Template den Einmalcode `{{ .Token }}` anzeigen; Versand an das eingerichtete Testkonto prüfen. Für externen Versand kann ein eigener SMTP-Dienst nötig sein.
+2. In Authentication nur das gewünschte Testkonto vorab anlegen und öffentliche Registrierung deaktivieren. Standardmäßig meldet sich dieses Testkonto mit einem eigenen Passwort an; das Passwort privat im Supabase-Dashboard bzw. Anmeldeformular eingeben. Nie hier im Chat oder Git teilen. Für optionalen E-Mail-Code (`auth:"otp"`) muss die gehostete E-Mail-Vorlage `{{ .Token }}` enthalten; [bei neuen Free-Projekten ist dafür in der Regel eigener SMTP nötig](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier).
 3. In `cloud-config.js` die Projekt-URL `https://<projekt>.supabase.co` und den **Publishable Key** (`sb_publishable_…`) eintragen. Nie den Secret Key, Service Role Key, Datenbankpasswort, Login-Token oder SMTP-Zugang in Git oder die Website übernehmen.
 4. Über HTTPS bereitstellen. Auf beiden Geräten dieselbe App und dasselbe freigeschaltete Konto verwenden. Unter **Start → Rechnungen → Mein Betrieb → Cloud-Abgleich** anmelden.
 

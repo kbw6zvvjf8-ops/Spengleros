@@ -7,12 +7,14 @@ const key = "sb_publishable_fakeValue";
 const user = "e76066a0-67a7-45bc-9d95-68651cbcdf21";
 
 test("Only a Supabase HTTPS host and a publishable key are accepted", () => {
-  assert.deepEqual(Cloud.config({url:url+"/",key}),{url,key});
+  assert.deepEqual(Cloud.config({url:url+"/",key}),{url,key,auth:"password"});
   assert.equal(Cloud.config({url:"http://spengler-test.supabase.co",key}),null);
   assert.equal(Cloud.config({url:url+".example.org",key}),null);
   assert.equal(Cloud.config({url:url+"/path",key}),null);
   assert.equal(Cloud.config({url,key:"sb_secret_this_is_not_public"}),null);
   assert.equal(Cloud.config({url:"",key:""}),null);
+  assert.equal(Cloud.config({url,key,auth:"otp"}).auth,"otp");
+  assert.equal(Cloud.config({url,key,auth:"other"}),null);
 });
 
 test("An unknown or obsolete baseline never overwrites an existing copy", () => {
@@ -39,6 +41,8 @@ test("Authentication, compare-and-set conflict and malformed response", async ()
   result = {access_token:"test-only",user:{id:user}};
   await client.verify("test@example.invalid","123456");
   assert.equal(client.user,user);
+  await client.signIn("test@example.invalid","test-only-password");
+  assert.ok(calls.at(-1).path.endsWith("/auth/v1/token?grant_type=password"));
   result = [{revision:6}];
   assert.equal((await client.meta()).revision,6);
   assert.equal(calls.at(-1).options.headers.Authorization,"Bearer test-only");

@@ -15,9 +15,9 @@ const fs = require("node:fs");
   let authCalls = 0;
   const cors = {"access-control-allow-origin":"*","access-control-allow-headers":"apikey,authorization,content-type,accept","access-control-allow-methods":"GET,POST,OPTIONS"};
 
-  async function make(configured){
+  async function make(configured,auth="otp"){
     const c = await browser.newContext({...devices["iPhone 13"],acceptDownloads:true});
-    if(configured) await c.addInitScript(settings=>{window.SPENGLER_SYNC_CONFIG=settings;},config);
+    if(configured) await c.addInitScript(settings=>{window.SPENGLER_SYNC_CONFIG=settings;},{...config,auth});
     await c.route(origin+"/**",async route=>{
       const req=route.request(), u=new URL(req.url());
       const reply = (json,status=200)=>route.fulfill({status,headers:cors,json});
@@ -26,6 +26,11 @@ const fs = require("node:fs");
         authCalls++;
         assert.equal(req.postDataJSON().create_user,false);
         return reply({});
+      }
+      if(u.pathname==="/auth/v1/token"){
+        assert.equal(u.searchParams.get("grant_type"),"password");
+        assert.deepEqual(req.postDataJSON(),{email:"person@example.invalid",password:"browser-test-only"});
+        return reply({access_token:"test-only",user:{id:user}});
       }
       if(u.pathname==="/auth/v1/verify"){
         assert.equal(req.postDataJSON().token,"410210");
@@ -100,10 +105,15 @@ const fs = require("node:fs");
   await status(pa,/keine neuen/);
   assert.equal(uploads,1);
 
-  const b=await make(true), pb=b.page;
+  const b=await make(true,"password"), pb=b.page;
   await createCustomer(pb,"Alter Rechnerstand");
   await screen(pb);
-  await signIn(pb);
+  await on(pb,"syncEmail").fill("person@example.invalid");
+  assert.equal(await on(pb,"syncOtpFields").isVisible(),false);
+  await on(pb,"syncPassword").fill("browser-test-only");
+  await pb.locator("#syncLogin button[type=submit]").click();
+  await status(pb,/Angemeldet/);
+  assert.equal(await on(pb,"syncPassword").inputValue(),"");
   await on(pb,"syncPush").click();
   await status(pb,/Upload gesperrt/);
   await on(pb,"syncPull").click();

@@ -20,6 +20,8 @@ function cloudRender(){
   syncActions.hidden = !cloud?.user;
   syncIdentity.textContent = syncedEmail;
   for(const field of syncEnabled.querySelectorAll("button,input")) field.disabled = cloudBusy;
+  syncCode.disabled = cloudBusy || cloud.auth !== "otp";
+  syncPassword.disabled = cloudBusy || cloud.auth !== "password";
 }
 
 function cloudKey(){
@@ -154,6 +156,11 @@ function initCloud(){
   if(!cloud) return;
   syncDisabled.hidden = true;
   syncEnabled.hidden = false;
+  syncPasswordFields.hidden = cloud.auth !== "password";
+  syncOtpFields.hidden = cloud.auth !== "otp";
+  syncPassword.required = cloud.auth === "password";
+  syncCode.required = cloud.auth === "otp";
+  cloudRender();
   cloudLabel("Melde dich für einen manuellen Abgleich an.");
   syncSend.addEventListener("click",()=>{
     if(!syncEmail.checkValidity()){syncEmail.reportValidity();return;}
@@ -162,9 +169,14 @@ function initCloud(){
   syncLogin.addEventListener("submit",event=>{
     event.preventDefault();
     const code = syncCode.value.trim();
-    if(!/^\d{6,8}$/.test(code)){cloudLabel("Bitte den Zahlencode aus der E-Mail eingeben.");return;}
+    if(cloud.auth === "otp" && !/^\d{6,8}$/.test(code)){
+      cloudLabel("Bitte den Zahlencode aus der E-Mail eingeben.");return;
+    }
+    const password = syncPassword.value;
+    syncPassword.value = "";
     cloudRun(async()=>{
-      await cloud.verify(syncEmail.value.trim(),code);
+      if(cloud.auth === "password") await cloud.signIn(syncEmail.value.trim(),password);
+      else await cloud.verify(syncEmail.value.trim(),code);
       syncedEmail = syncEmail.value.trim();
       syncCode.value = "";
       exportedRaw = undefined;
@@ -176,6 +188,7 @@ function initCloud(){
     syncedEmail="";
     syncEmail.value = "";
     syncCode.value = "";
+    syncPassword.value = "";
     exportedRaw=undefined;
     cloudRender();
     cloudLabel("Abgemeldet. Daten auf diesem Gerät bleiben erhalten.");
